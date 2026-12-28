@@ -171,7 +171,7 @@ body:not(.playing) {
   margin-bottom: 4%;
   filter: drop-shadow(0 3px 0 #68473419);
 }
-.album {
+.home .album {
   margin-top: clamp(20px, 3.2svh, 34px);
   width: 70%;
   max-width: 360px;
@@ -181,10 +181,10 @@ body:not(.playing) {
   font-size: clamp(21px, 3svh, 30px);
   padding: 5px 14px;
 }
-.album svg {
+.home .album svg {
   width: 1.8em;
 }
-.album svg:last-child {
+.home .album svg:last-child {
   width: 0.9em;
 }
 .play {

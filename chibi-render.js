@@ -97,14 +97,15 @@ function itemPlacement(cat, idx, adj) {
   const item = CHIBI_WARDROBE[cat]?.items[idx]
   if (!item) return null
   const [sx, sy, sw, sh] = item.rect
-  const [cx, cy, baseW, anchorY] = item.box
+  const [cx, cy, baseW, anchorY, baseHOpt] = item.box
   const [dx = 0, dy = 0, sc = 1] = adj || []
+  const baseH = baseHOpt || (sh / sw) * baseW
   const w = baseW * sc
-  const h = (sh / sw) * w
+  const h = baseH * sc
   const x0 = cx + dx - w / 2
   let y0
-  if (anchorY === 'top') y0 = cy + dy - (h - (sh / sw) * baseW) * 0.25
-  else if (anchorY === 'bottom') y0 = cy + dy - h + (h - (sh / sw) * baseW) * 0.25
+  if (anchorY === 'top') y0 = cy + dy - (h - baseH) * 0.25
+  else if (anchorY === 'bottom') y0 = cy + dy - h + (h - baseH) * 0.25
   else y0 = cy + dy - h / 2
   return { sx, sy, sw, sh, x0, y0, w, h }
 }
