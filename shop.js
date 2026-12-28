@@ -1,0 +1,274 @@
+// 가게놀이: 가게 네 곳, 하루 손님 다섯 명. 물건 담기 → 합계 → 거스름돈으로 단계가 늘어납니다.
+import { svg, at } from './art.js'
+import { art, props } from './props.js'
+import { animalHead, headIcon } from './doll.js'
+import { range, shuffle, pick, records, record, won, press } from './kit.js'
+
+const shops = [
+  [
+    '과일 가게',
+    '#ff8a7c',
+    '#fff0d8',
+    'apple 500 banana 800 strawberry 1200 grape 1500 tangerine 300 peach 900 watermelon 2500 cherry 700',
+  ],
+  [
+    '몽글 빵집',
+    '#f0a45c',
+    '#fff3dc',
+    'bread 1500 croissant 1200 donut 800 cupcake 1000 cake 2200 cookie 400 pretzel 900 pudding 600',
+  ],
+  [
+    '장난감 가게',
+    '#7cb8ea',
+    '#e6f2ff',
+    'ball 700 car 1800 robot 2700 teddy 2400 kite 1300 blocks 1600 drum 2000 duck 500',
+  ],
+  [
+    '꽃 가게',
+    '#7fcf9f',
+    '#eafbe8',
+    'tulip 600 sunflower 900 rose 1100 daisy 300 cactus 1400 pot 800 clover 200 wateringcan 1900',
+  ],
+].map(([name, color, tint, stock]) => {
+  const w = stock.split(' ')
+  return { name, color, tint, goods: range(8).map((i) => ({ id: w[i * 2], price: +w[i * 2 + 1] })) }
+})
+const visitors = [
+  ['rabbit', '토끼'],
+  ['bear', '곰'],
+  ['chick', '병아리'],
+  ['gecko', '게코'],
+  ['puppy', '강아지'],
+  ['kitty', '고양이'],
+  ['capy', '카피바라'],
+  ['piggy', '돼지'],
+  ['cow', '소'],
+]
+const trims = [
+  [0, 'bow', '리본 간판'],
+  [10000, 'balloon', '풍선 장식'],
+  [30000, 'lantern', '반짝 등불'],
+  [60000, 'teddy', '점원 곰인형'],
+  [100000, 'crown', '황금 왕관'],
+]
+const thanks = [
+  '정말 고마워요!',
+  '또 올게요!',
+  '우아, 신난다!',
+  '여기가 최고예요!',
+  '친구에게도 알려 줄게요!',
+]
+const money = [100, 500, 1000, 5000]
+const coin = (v, extra = '') =>
+  `<button class="cash c${v}" data-value="${v}" aria-label="${won(v)}" ${extra}>${v.toLocaleString('ko-KR')}</button>`
+
+export function market({ root, modal, tell, ding }) {
+  let level = 0
+  street()
+  function street() {
+    window.scrollTo(0, 0)
+    const saved = records('shop').total || 0
+    root.className = 'shop'
+    const next = trims.find(([need]) => need > saved)
+    root.innerHTML = `<div class="tabs levels">${['담기', '담고 더하기', '거스름돈까지'].map((n) => `<button>${n}</button>`).join('')}</div><p>어느 가게를 열어 볼까?</p><div class="shops">${shops
+      .map(
+        (s, i) =>
+          `<button style="--roof:${s.color};--tint:${s.tint}"><span class="awning"></span><span class="window">${s.goods
+            .slice(0, 4)
+            .map((g) => svg(art(g.id)))
+            .join('')}</span><b>${s.name}</b></button>`,
+      )
+      .join('')}</div>
+      <div class="piggy">${svg(`<g transform="translate(-50 -40)">${animalHead('piggy')}</g>`, '0 0 200 160', 5)}<span>저금통 <b>${won(saved)}</b><small>${next ? `${won(next[0] - saved)} 더 모으면 ‘${next[2]}’을 받아요` : '가게 장식을 모두 모았어요!'}</small></span></div>`
+    const tabs = root.querySelectorAll('.levels button')
+    press(tabs, level)
+    tabs.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          level = i
+          press(tabs, i)
+        }),
+    )
+    root.querySelectorAll('.shops button').forEach((b, i) => (b.onclick = () => day(shops[i])))
+  }
+  function day(shop) {
+    window.scrollTo(0, 0)
+    const guests = shuffle(visitors).slice(0, 5),
+      saved = records('shop').total || 0
+    let income = 0,
+      hearts = 0,
+      turn = 0
+    const history = []
+    serve()
+    function frame(body) {
+      root.innerHTML = `<div class="shopFront" style="--roof:${shop.color}"><div class="awning"><span class="sign">${shop.name}</span>${trims
+        .filter(([need]) => saved >= need)
+        .map(([, id], i) => `<i style="left:${[4, 86, 14, 76, 47][i]}%">${svg(art(id))}</i>`)
+        .join('')}</div></div>
+        <div class="dayBar"><span>손님 ${turn + 1} / 5</span><span>오늘 번 돈 <b>${won(income)}</b></span></div>${body}`
+    }
+    function serve() {
+      const [who, name] = guests[turn]
+      const order = shuffle(shop.goods)
+        .slice(0, [2, 2, 3][level] + (turn > 2 ? 1 : 0))
+        .map((g) => ({ ...g, n: 1 + Math.floor(Math.random() * (level ? 2 : 3)) }))
+      const total = order.reduce((s, g) => s + g.price * g.n, 0)
+      let slips = 0
+      const bag = {}
+      const says = (text) =>
+        `<div class="customer"><span class="visitor">${headIcon(who)}</span><p>${text}</p></div>`
+      const slip = (text) => {
+        slips++
+        ding(260)
+        tell(text)
+      }
+      function pack() {
+        frame(
+          says(
+            order
+              .map((g) => `<span class="want">${svg(art(g.id))}${props[g.id].name} ${g.n}개</span>`)
+              .join('') + '주세요!',
+          ) +
+            `<div class="shelf board" style="background:${shop.tint}">${shop.goods.map((g) => `<button data-good="${g.id}">${svg(art(g.id))}<b>${props[g.id].name}</b><small>${won(g.price)}</small></button>`).join('')}</div><div class="cart"></div><button class="primary deliver">담았어요</button>`,
+        )
+        const basket = root.querySelector('.cart')
+        const fill = () => {
+          basket.innerHTML =
+            Object.entries(bag)
+              .filter(([, n]) => n)
+              .map(
+                ([id, n]) =>
+                  `<button data-item="${id}" aria-label="${props[id].name} 하나 빼기">${svg(art(id))} × ${n}</button>`,
+              )
+              .join('') || '<small>물건을 누르면 바구니에 담겨요</small>'
+          basket.querySelectorAll('button').forEach(
+            (b) =>
+              (b.onclick = () => {
+                bag[b.dataset.item]--
+                fill()
+              }),
+          )
+        }
+        fill()
+        root.querySelectorAll('.shelf button').forEach(
+          (b) =>
+            (b.onclick = () => {
+              const id = b.dataset.good
+              if ((bag[id] || 0) < 9) bag[id] = (bag[id] || 0) + 1
+              fill()
+            }),
+        )
+        root.querySelector('.deliver').onclick = () => {
+          const right = shop.goods.every(
+            (g) => (bag[g.id] || 0) === (order.find((o) => o.id === g.id)?.n || 0),
+          )
+          if (!right) return slip('주문이랑 바구니를 다시 비교해 봐!')
+          level ? sum() : paid()
+        }
+      }
+      const bill = () =>
+        `<div class="bill">${order.map((g) => `<div>${svg(art(g.id))}<span>${props[g.id].name}</span><span>${won(g.price)} × ${g.n}</span></div>`).join('')}</div>`
+      function sum() {
+        const wrong = shuffle(
+          [
+            total + 100,
+            total - 100,
+            total + 500,
+            total - 500,
+            total + 1000,
+            total + order[0].price,
+            total - order[0].price,
+          ].filter((v) => v > 0 && v !== total),
+        )
+        frame(
+          says('모두 얼마예요?') +
+            bill() +
+            `<div class="answers">${shuffle([total, ...[...new Set(wrong)].slice(0, 3)])
+              .map((v) => `<button data-sum="${v}">${won(v)}</button>`)
+              .join('')}</div>`,
+        )
+        root.querySelectorAll('.answers button').forEach(
+          (b) =>
+            (b.onclick = () => {
+              if (+b.dataset.sum !== total) {
+                b.disabled = true
+                return slip('영수증을 한 줄씩 더해 봐!')
+              }
+              ding(760)
+              level === 2 ? change() : paid()
+            }),
+        )
+      }
+      function change() {
+        const paidWith = pick(
+            [...new Set([1000, 5000, 10000, 20000].filter((v) => v > total))].slice(0, 2),
+          ),
+          back = paidWith - total
+        let tray = []
+        frame(
+          says(`여기 ${won(paidWith)}이요!`) +
+            `<div class="till"><span>받은 돈 <b>${won(paidWith)}</b></span><span>물건값 <b data-total="${total}">${won(total)}</b></span></div><p>거스름돈을 쟁반에 올려 줘!</p><div class="change"></div><div class="coins">${money.map((v) => coin(v)).join('')}</div><div class="row"><button class="clue">힌트</button><button class="primary give">거스름돈 주기</button></div>`,
+        )
+        root.querySelector('.till').dataset.back = back
+        const el = root.querySelector('.change')
+        const fill = () => {
+          const have = tray.reduce((s, v) => s + v, 0)
+          el.innerHTML = `<b>${won(have)}</b><div>${tray.map((v, i) => coin(v, `data-at="${i}"`)).join('')}</div>`
+          el.querySelectorAll('button').forEach(
+            (b) =>
+              (b.onclick = () => {
+                tray.splice(+b.dataset.at, 1)
+                fill()
+              }),
+          )
+        }
+        fill()
+        root.querySelectorAll('.coins button').forEach(
+          (b) =>
+            (b.onclick = () => {
+              if (tray.length < 24) tray.push(+b.dataset.value)
+              tray.sort((a, c) => c - a)
+              fill()
+            }),
+        )
+        root.querySelector('.clue').onclick = () => {
+          slips++
+          tell(`${won(paidWith)}에서 ${won(total)}을 빼면 ${won(back)}!`)
+        }
+        root.querySelector('.give').onclick = () => {
+          const have = tray.reduce((s, v) => s + v, 0)
+          if (have === back) return paid()
+          slip(have < back ? '아직 조금 모자라!' : '너무 많이 줬어!')
+        }
+      }
+      function paid() {
+        const happy = Math.max(1, 3 - slips)
+        income += total
+        hearts += happy
+        history.push([name, total, happy])
+        ding(880)
+        const last = turn === 4
+        const d = modal(
+          `<div class="friendCard small">${headIcon(who, 'smile')}</div><h2>${pick(thanks)}</h2><p>${'♥'.repeat(happy)}${'♡'.repeat(3 - happy)}<br>${won(total)}을 벌었어요</p><button class="primary">${last ? '가게 문 닫기' : '다음 손님'}</button>`,
+        )
+        d.querySelector('.primary').onclick = () => {
+          d.close()
+          if (last) return close()
+          turn++
+          serve()
+        }
+      }
+      pack()
+    }
+    function close() {
+      const total = saved + income,
+        fresh = trims.find(([need]) => need > saved && need <= total)
+      record('shop', { total, best: Math.max(records('shop').best || 0, income) })
+      window.scrollTo(0, 0)
+      root.innerHTML = `<h2>오늘 장사 끝!</h2><div class="receipt">${history.map(([n, t, h]) => `<div><span>${n}</span><span>${'♥'.repeat(h)}${'♡'.repeat(3 - h)}</span><span>${won(t)}</span></div>`).join('')}<div class="sum"><span>오늘 번 돈</span><span>♥ ${hearts}</span><span>${won(income)}</span></div></div>${fresh ? `<div class="newTrim">${svg(art(fresh[1]))}<p>새 가게 장식<br><b>${fresh[2]}</b>을 받았어요!</p></div>` : ''}<p>저금통에 모두 ${won(total)}이 있어요</p><div class="row"><button class="streetBtn">다른 가게</button><button class="primary">내일도 열기</button></div>`
+      root.querySelector('.streetBtn').onclick = street
+      root.querySelector('.primary').onclick = () => day(shop)
+      ding(900)
+    }
+  }
+}

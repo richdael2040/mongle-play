@@ -1,6 +1,12 @@
 import { svg, icons, gallery, landscape, star, path, at } from './art.js'
-import { coloring, dressUp, album } from './studio.js'
-import { maze, puzzle, memory, hidden, difference, market, chain } from './games.js'
+import { coloring } from './paint.js'
+import { dressUp } from './dress.js'
+import { album } from './album.js'
+import { maze, puzzle, memory } from './board-games.js'
+import { hidden, difference } from './search.js'
+import { market } from './shop.js'
+import { chain } from './words.js'
+import { totalStars } from './kit.js'
 import { pets, petBanner } from './pets.js'
 
 const games = [
@@ -55,9 +61,24 @@ function tell(msg) {
   toast.hidden = false
   timer = setTimeout(() => (toast.hidden = true), 1900)
 }
+// 창을 연 손가락의 클릭이 새 창의 버튼까지 누르지 않게, 창 안을 새로 눌렀을 때만 받습니다.
+let touchedPopup = false
+popup.addEventListener('pointerdown', () => (touchedPopup = true), true)
+popup.addEventListener(
+  'click',
+  (e) => {
+    if (touchedPopup || !e.detail) return
+    e.stopImmediatePropagation()
+    e.preventDefault()
+  },
+  true,
+)
 function modal(content) {
   popup.innerHTML = content
-  if (!popup.open) popup.showModal()
+  if (!popup.open) {
+    touchedPopup = false
+    popup.showModal()
+  }
   popup.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => popup.close()))
   return popup
 }
@@ -81,7 +102,7 @@ function home() {
    .slice(0, 9)
    .map(
      ([id, label, color], i) =>
-       `<a href="#${id}" style="--tile:${color}">${svg(icons[i])}<span>${label}</span></a>`,
+       `<a href="#${id}" style="--tile:${color}">${svg(icons[i])}<span>${label}</span>${totalStars(id) ? `<small class="earned">★ ${totalStars(id)}</small>` : ''}</a>`,
    )
    .join('')}</nav>
  <a href="#album" class="album">${svg(gallery)} 내 작품 ${svg(path('M36 24L63 50L36 76'), '0 0 100 100', 10)}</a>
@@ -111,14 +132,12 @@ function render() {
   const [id, title, color, start] = game
   app.innerHTML = `<section class="play" style="--tile:${color}"><header class="bar">
  <a class="round" href="#Main" aria-label="놀이터로">${svg(path('M11 45L50 12L89 45H80V85H59V58H41V85H20V45Z', '#ffb579'), '0 0 100 100', 5)}</a>
- <h1>${title}</h1><button class="round reset" aria-label="다시 시작">${svg(path('M24 33A32 32 0 1 1 19 60M22 13V36H45'), '0 0 100 100', 8)}</button></header>
+ <h1>${title}</h1><button class="round reset" aria-label="놀이 처음 화면으로">${svg(path('M24 33A32 32 0 1 1 19 60M22 13V36H45'), '0 0 100 100', 8)}</button></header>
  <div id="game" class="${id}"></div></section>`
   if (id === 'album' || id === 'pets') app.querySelector('.reset').hidden = true
   app.querySelector('.reset').onclick = () => {
-    const d = modal(
-      '<h2>다시 시작할까요?</h2><div class="row"><button data-close>계속하기</button><button class="primary">처음부터</button></div>',
-    )
-    d.querySelector('.primary').onclick = render
+    if (location.hash === '#' + id) render()
+    else location.hash = '#' + id
   }
   start({ root: app.querySelector('#game'), modal, tell, win, ding, signal: session.signal })
 }
@@ -129,7 +148,27 @@ document.addEventListener(
   },
   true,
 )
-window.addEventListener('hashchange', render)
+// 새 버전이 내려받아지면, 놀이를 끊지 않도록 첫 화면에 있을 때만 새로 엽니다.
+let renewed = false
+const atHome = () => !document.body.classList.contains('playing')
+window.addEventListener('hashchange', () => {
+  render()
+  if (renewed && atHome()) location.reload()
+})
 render()
-if ('serviceWorker' in navigator && location.protocol === 'https:')
-  navigator.serviceWorker.register('./sw.js').catch(() => {})
+if ('serviceWorker' in navigator) {
+  const worker = navigator.serviceWorker
+  const updating = Boolean(worker.controller)
+  worker.addEventListener('controllerchange', () => {
+    renewed = updating
+    if (renewed && atHome()) location.reload()
+  })
+  if (location.protocol === 'https:') {
+    const check = (r) =>
+      document.addEventListener(
+        'visibilitychange',
+        () => document.hidden || r.update().catch(() => {}),
+      )
+    worker.register('./sw.js').then(check, () => {})
+  }
+}

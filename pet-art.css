@@ -15,7 +15,9 @@
   background-size: 307.35% auto;
 }
 .pet-0 {
-  background-position: 1.4% 0%;
+  background-image: url('./assets/gecko.webp');
+  background-size: 100% auto;
+  background-position: 0 0;
 }
 .pet-1 {
   background-position: 49.65% 0%;
@@ -57,7 +59,8 @@
   background: center / 305% auto no-repeat url('./assets/journeys.webp');
 }
 .journey-0 {
-  background-position: 0.39% 0.28%;
+  background-image: url('./assets/gecko-trip.webp');
+  background-size: cover;
 }
 .journey-1 {
   background-position: 50% 0.28%;
