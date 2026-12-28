@@ -1,4 +1,4 @@
-const version = 'mongle-play-v2'
+const version = 'mongle-play-v3'
 const files = [
   './',
   './index.html',

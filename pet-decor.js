@@ -1,5 +1,17 @@
 // 모으고 꾸미는 장식. 저장 기록이 id를 사용하므로 한번 배포한 id는 바꾸지 마세요.
-import { svg, at, path, box, oval, star, heart, flower, bear, cloud, decor as shapes } from './art.js'
+import {
+  svg,
+  at,
+  path,
+  box,
+  oval,
+  star,
+  heart,
+  flower,
+  bear,
+  cloud,
+  decor as shapes,
+} from './art.js'
 
 const line = (d, color, width) => path(d, 'none', `stroke="${color}" stroke-width="${width}"`)
 const plain = (s) => `<g stroke="none">${s}</g>`
@@ -51,9 +63,13 @@ const crown =
   oval(95, 30, 5, 5, '#fff3b8')
 const wing = 'M46 60C44 22 20 8 5 14C-3 26 1 36 8 42C2 50 8 60 17 60C16 72 34 78 46 60Z'
 const wings =
-  path(wing, '#fff') +
-  `<g transform="matrix(-1 0 0 1 100 0)">${path(wing, '#fff')}</g>` +
-  path('M12 40Q24 42 30 36M20 58Q30 56 34 48M88 40Q76 42 70 36M80 58Q70 56 66 48', 'none', 'stroke="#c9d8ee"')
+  path(wing, '#fffffff2', 'stroke="#93a9dc" stroke-width="1.6"') +
+  `<g transform="matrix(-1 0 0 1 100 0)">${path(wing, '#fffffff2', 'stroke="#93a9dc" stroke-width="1.6"')}</g>` +
+  path(
+    'M12 40Q24 42 30 36M20 58Q30 56 34 48M88 40Q76 42 70 36M80 58Q70 56 66 48',
+    'none',
+    'stroke="#c9d8ee"',
+  )
 
 const ball =
   oval(50, 50, 42, 42, '#fff') +
@@ -114,7 +130,10 @@ const teddy =
 const cake =
   oval(50, 88, 45, 9, '#fff') +
   path('M12 58H88V84Q50 98 12 84Z', '#ffe9c4') +
-  path('M12 58Q12 48 50 48Q88 48 88 58V68Q80 78 72 68Q62 80 52 69Q42 80 32 69Q22 78 12 68Z', '#ffb0c2') +
+  path(
+    'M12 58Q12 48 50 48Q88 48 88 58V68Q80 78 72 68Q62 80 52 69Q42 80 32 69Q22 78 12 68Z',
+    '#ffb0c2',
+  ) +
   box(46, 24, 8, 28, 3, '#8fcfff') +
   path('M50 4Q62 17 50 24Q38 17 50 4Z', '#ffd35c') +
   plain(oval(30, 56, 5, 4, '#ff6f82') + oval(70, 56, 5, 4, '#ff6f82'))
@@ -163,19 +182,163 @@ const list = [
   { id: 'party', name: '파티 모자', slot: 'hat', gift: 1, dy: -8, w: 34, art: party },
   { id: 'crown', name: '반짝 왕관', slot: 'hat', gift: 2, dy: -4, w: 38, art: crown },
   { id: 'wings', name: '구름 날개', slot: 'back', gift: 3, w: 128, art: wings },
-  { id: 'ball', name: '줄무늬 공', slot: 'room', price: 0, x: 15, y: 90, w: 24, act: 'hop', notes: [392, 523], art: ball },
-  { id: 'balloons', name: '풍선', slot: 'room', price: 3, x: 87, y: 54, w: 32, act: 'sway', notes: [659, 784], art: balloons },
-  { id: 'plant', name: '웃는 화분', slot: 'room', price: 4, x: 90, y: 78, w: 30, act: 'sway', notes: [440, 554], art: plant },
-  { id: 'blocks', name: '쌓기 블록', slot: 'room', price: 5, x: 86, y: 92, w: 28, act: 'hop', notes: [330, 392, 494], art: blocks },
-  { id: 'garland', name: '알록달록 깃발', slot: 'room', price: 6, x: 50, y: 24, w: 110, view: '0 0 400 84', act: 'sway', notes: [523, 587, 659], art: garland },
-  { id: 'moon', name: '달님 등', slot: 'room', price: 7, x: 12, y: 38, w: 27, act: 'glow', notes: [784, 659, 523], art: moon },
-  { id: 'rainbow', name: '무지개', slot: 'room', price: 8, x: 82, y: 40, w: 40, act: 'glow', notes: [523, 587, 659, 698, 784], art: rainbow },
-  { id: 'teddy', name: '곰 인형', slot: 'room', price: 9, x: 13, y: 74, w: 34, act: 'hop', notes: [294, 370], art: teddy },
-  { id: 'cake', name: '딸기 케이크', slot: 'room', price: 10, x: 30, y: 93, w: 30, act: 'hop', notes: [523, 523, 587, 523, 698, 659], art: cake },
-  { id: 'bowl', name: '금붕어 어항', slot: 'room', price: 11, x: 90, y: 72, w: 30, act: 'sway', notes: [880, 988, 880], art: bowl },
-  { id: 'piano', name: '꼬마 피아노', slot: 'room', price: 12, x: 14, y: 80, w: 36, act: 'hop', notes: [523, 523, 784, 784, 880, 880, 784], art: piano },
-  { id: 'rocket', name: '별나라 로켓', slot: 'room', price: 14, x: 88, y: 66, w: 32, act: 'launch', notes: [330, 440, 587, 784, 1046], art: rocket },
-  { id: 'tent', name: '비밀 텐트', slot: 'room', price: 16, x: 14, y: 66, w: 52, act: 'sway', notes: [349, 440, 523], art: tent },
+  {
+    id: 'ball',
+    name: '줄무늬 공',
+    slot: 'room',
+    price: 0,
+    x: 15,
+    y: 90,
+    w: 24,
+    act: 'hop',
+    notes: [392, 523],
+    art: ball,
+  },
+  {
+    id: 'balloons',
+    name: '풍선',
+    slot: 'room',
+    price: 3,
+    x: 87,
+    y: 54,
+    w: 32,
+    act: 'sway',
+    notes: [659, 784],
+    art: balloons,
+  },
+  {
+    id: 'plant',
+    name: '웃는 화분',
+    slot: 'room',
+    price: 4,
+    x: 90,
+    y: 78,
+    w: 30,
+    act: 'sway',
+    notes: [440, 554],
+    art: plant,
+  },
+  {
+    id: 'blocks',
+    name: '쌓기 블록',
+    slot: 'room',
+    price: 5,
+    x: 86,
+    y: 92,
+    w: 28,
+    act: 'hop',
+    notes: [330, 392, 494],
+    art: blocks,
+  },
+  {
+    id: 'garland',
+    name: '알록달록 깃발',
+    slot: 'room',
+    price: 6,
+    x: 50,
+    y: 24,
+    w: 110,
+    view: '0 0 400 84',
+    act: 'sway',
+    notes: [523, 587, 659],
+    art: garland,
+  },
+  {
+    id: 'moon',
+    name: '달님 등',
+    slot: 'room',
+    price: 7,
+    x: 12,
+    y: 38,
+    w: 27,
+    act: 'glow',
+    notes: [784, 659, 523],
+    art: moon,
+  },
+  {
+    id: 'rainbow',
+    name: '무지개',
+    slot: 'room',
+    price: 8,
+    x: 82,
+    y: 40,
+    w: 40,
+    act: 'glow',
+    notes: [523, 587, 659, 698, 784],
+    art: rainbow,
+  },
+  {
+    id: 'teddy',
+    name: '곰 인형',
+    slot: 'room',
+    price: 9,
+    x: 13,
+    y: 74,
+    w: 34,
+    act: 'hop',
+    notes: [294, 370],
+    art: teddy,
+  },
+  {
+    id: 'cake',
+    name: '딸기 케이크',
+    slot: 'room',
+    price: 10,
+    x: 30,
+    y: 93,
+    w: 30,
+    act: 'hop',
+    notes: [523, 523, 587, 523, 698, 659],
+    art: cake,
+  },
+  {
+    id: 'bowl',
+    name: '금붕어 어항',
+    slot: 'room',
+    price: 11,
+    x: 90,
+    y: 72,
+    w: 30,
+    act: 'sway',
+    notes: [880, 988, 880],
+    art: bowl,
+  },
+  {
+    id: 'piano',
+    name: '꼬마 피아노',
+    slot: 'room',
+    price: 12,
+    x: 14,
+    y: 80,
+    w: 36,
+    act: 'hop',
+    notes: [523, 523, 784, 784, 880, 880, 784],
+    art: piano,
+  },
+  {
+    id: 'rocket',
+    name: '별나라 로켓',
+    slot: 'room',
+    price: 14,
+    x: 88,
+    y: 66,
+    w: 32,
+    act: 'launch',
+    notes: [330, 440, 587, 784, 1046],
+    art: rocket,
+  },
+  {
+    id: 'tent',
+    name: '비밀 텐트',
+    slot: 'room',
+    price: 16,
+    x: 14,
+    y: 66,
+    w: 52,
+    act: 'sway',
+    notes: [349, 440, 523],
+    art: tent,
+  },
 ]
 export const decor = new Map(list.map((item) => [item.id, item]))
-export const picture = (item) => svg(item.art, item.view, item.view ? 4 : 3)
+export const picture = (item) => svg(item.art, item.view, item.view ? 4 : 2.4)

@@ -35,7 +35,7 @@ export function pressable(el, fn) {
 }
 
 export function playGame(id, options) {
-  const { root, i, level, ding, signal, onEnd, onMenu, onExit } = options
+  const { root, i, figure, level, ding, signal, onEnd, onMenu, onExit } = options
   const session = new AbortController()
   const over = session.signal
   signal.addEventListener('abort', () => session.abort(), { signal: over })
@@ -52,6 +52,7 @@ export function playGame(id, options) {
   let total, icon
   const ctx = {
     i,
+    figure,
     level,
     ding,
     field,
@@ -90,14 +91,19 @@ export function playGame(id, options) {
       )
       const end = document.createElement('div')
       end.className = 'gameEnd'
-      end.innerHTML = `<div class="endCard"><div class="endPet">${sprite(i)}</div>
+      end.innerHTML = `<div class="endCard"><div class="endPet">${figure}</div>
       <div class="endStars" role="img" aria-label="별 ${stars}개">${range(3)
         .map((k) => `<span class="${k < stars ? 'on' : ''}">${svg(star, '0 0 100 100', 5)}</span>`)
         .join('')}</div><h2>${text}</h2>
       <div class="endRow"><button class="primary">한 번 더</button><button>다른 놀이</button><button>방으로</button></div></div>`
       $('.petGame').append(end)
       const [x, y] = middle(fx, end.querySelector('.endStars'))
-      burst(fx, x, y, ['star', 'heart', 'flower', 'spark'], { n: 22, spread: 190, rise: 170, time: 1700 })
+      burst(fx, x, y, ['star', 'heart', 'flower', 'spark'], {
+        n: 22,
+        spread: 190,
+        rise: 170,
+        time: 1700,
+      })
       const [again, others, room] = end.querySelectorAll('button')
       again.onclick = () => playGame(id, { ...options, level: onEnd.level?.() ?? level })
       others.onclick = onMenu
@@ -117,12 +123,25 @@ const basket = svg(
     box(1, 27, 118, 14, 7, '#f5c78d'),
   '-2 -6 124 94',
 )
-function catching({ field, i, level, friend, goal, score, hint, ding, fx, over, loop, finish }) {
+function catching({
+  field,
+  figure,
+  level,
+  friend,
+  goal,
+  score,
+  hint,
+  ding,
+  fx,
+  over,
+  loop,
+  finish,
+}) {
   const total = 10
   const snacks = ['🍓', '🍌', '🍪', '🥐', '🍇', '🧁']
   goal(total, friend.food[0])
   hint('바구니를 끌어서 간식을 받아 줘!')
-  field.innerHTML = `<div class="gamePet">${sprite(i)}</div><div class="basket" tabindex="0" role="slider" aria-label="바구니. 왼쪽 오른쪽 화살표로 움직여요" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">${basket}</div>`
+  field.innerHTML = `<div class="gamePet">${figure}</div><div class="basket" tabindex="0" role="slider" aria-label="바구니. 왼쪽 오른쪽 화살표로 움직여요" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">${basket}</div>`
   const cart = field.querySelector('.basket')
   const drops = new Set()
   let got = 0,
@@ -221,7 +240,10 @@ const places = [
   ],
   [
     '덤불',
-    path('M12 98C-8 88 -4 56 14 54C8 24 38 8 52 20C74 6 98 28 88 54C106 60 106 90 88 98Z', '#7fce86') +
+    path(
+      'M12 98C-8 88 -4 56 14 54C8 24 38 8 52 20C74 6 98 28 88 54C106 60 106 90 88 98Z',
+      '#7fce86',
+    ) +
       leaf(24, 44, '#a5e29f') +
       leaf(58, 36, '#a5e29f') +
       leaf(38, 72, '#a5e29f') +
@@ -242,7 +264,11 @@ const places = [
   [
     '빨래 바구니',
     path('M4 32H96L88 98H12Z', '#f6d59e') +
-      path('M8 52H92M10 70H90M12 86H88M28 34L32 97M50 34V97M72 34L68 97', 'none', 'stroke="#d9a862"') +
+      path(
+        'M8 52H92M10 70H90M12 86H88M28 34L32 97M50 34V97M72 34L68 97',
+        'none',
+        'stroke="#d9a862"',
+      ) +
       path('M10 32Q8 12 32 18Q50 4 64 16Q92 10 90 32Z', '#ffc3d3') +
       box(0, 26, 100, 13, 6, '#ffe3b5'),
   ],
@@ -357,7 +383,11 @@ function hiding({ field, i, level, friend, goal, score, hint, ding, fx, over, la
 /* 공 던지기: 공을 위로 밀어서 움직이는 바구니에 넣습니다. 비슷한 방향이면 들어갑니다. */
 const hoop = svg(
   path('M10 14L24 66Q50 76 76 66L90 14', '#ffffff99', 'stroke="#fff" stroke-width="4"') +
-    path('M22 20L34 70M38 22L45 72M62 22L55 72M78 20L66 70M16 36H84M20 52H80', 'none', 'stroke="#fff" stroke-width="4"') +
+    path(
+      'M22 20L34 70M38 22L45 72M62 22L55 72M78 20L66 70M16 36H84M20 52H80',
+      'none',
+      'stroke="#fff" stroke-width="4"',
+    ) +
     oval(50, 14, 45, 11, 'none', 'stroke="#fff" stroke-width="15"') +
     oval(50, 14, 45, 11, 'none', 'stroke="#ff8b7b" stroke-width="9"'),
   '0 0 100 80',
@@ -367,11 +397,11 @@ const toy = svg(
     path('M6 50H94M50 6V94M18 18Q46 50 18 82M82 18Q54 50 82 82', 'none', 'stroke-width="4"') +
     oval(32, 26, 9, 6, '#ffffffaa', 'stroke="none"'),
 )
-function throwing({ field, i, level, goal, score, hint, ding, fx, loop, later, finish }) {
+function throwing({ field, figure, level, goal, score, hint, ding, fx, loop, later, finish }) {
   const total = 5
   goal(total, '🏀')
   hint('공을 바구니 쪽으로 쓱 밀어 던져 봐!')
-  field.innerHTML = `<div class="gamePet">${sprite(i)}</div><div class="hoop">${hoop}</div><button class="toyBall" aria-label="공 던지기">${toy}</button>`
+  field.innerHTML = `<div class="gamePet">${figure}</div><div class="hoop">${hoop}</div><button class="toyBall" aria-label="공 던지기">${toy}</button>`
   const ring = field.querySelector('.hoop'),
     ball = field.querySelector('.toyBall')
   let got = 0,
@@ -478,7 +508,9 @@ function throwing({ field, i, level, goal, score, hint, ding, fx, loop, later, f
     }
     const f = t - 1
     y = to[1] + field.clientHeight * (hit ? 0.35 * f : 0.9 * f * f)
-    x = hit ? sway(clock) * field.clientWidth : to[0] + (to[0] < field.clientWidth / 2 ? -1 : 1) * f * 60
+    x = hit
+      ? sway(clock) * field.clientWidth
+      : to[0] + (to[0] < field.clientWidth / 2 ? -1 : 1) * f * 60
     place(0.62, t * 340)
     if (f > (hit ? 0.5 : 0.9) && got < total) back()
   })
@@ -491,10 +523,10 @@ const pads = [
   ['꽃', flower, '#cdeed0', 784],
   ['구름', cloud, '#cfe6ff', 988],
 ]
-function singing({ field, i, level, goal, score, hint, ding, fx, later, finish }) {
+function singing({ field, figure, level, goal, score, hint, ding, fx, later, finish }) {
   const total = 4
   goal(total, '🎵')
-  field.innerHTML = `<div class="gamePet">${sprite(i)}</div><div class="pads">${pads
+  field.innerHTML = `<div class="gamePet">${figure}</div><div class="pads">${pads
     .map(
       ([name, art, color]) =>
         `<div class="pad" role="button" tabindex="0" aria-label="${name}" style="--pad:${color}">${svg(art)}</div>`,

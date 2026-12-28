@@ -41,8 +41,12 @@
 .petBanner .friends {
   display: flex;
 }
-.petBanner .friends .pet-sprite {
-  margin: 0 -7%;
+.petBanner .friends .pet-sprite + .pet-sprite {
+  margin-left: -12%;
+}
+.dressed {
+  position: relative;
+  width: 100%;
 }
 
 /* 친구 고르기 */
@@ -95,7 +99,8 @@
   place-items: center;
   container-type: size;
 }
-.zooPic .pet-sprite {
+.zooPic .dressed {
+  width: min(100%, 21vmin);
   width: min(100cqw, 100cqh);
 }
 .zoo b,
@@ -257,7 +262,9 @@
   width: 72px;
 }
 .petHud button {
-  box-shadow: 0 3px 0 #7241261f, 0 5px 12px #80502426;
+  box-shadow:
+    0 3px 0 #7241261f,
+    0 5px 12px #80502426;
 }
 .friendsBtn,
 .decoBtn {
@@ -369,7 +376,9 @@
   padding: 8px 15px;
   border-radius: 24px;
   background: #fff;
-  box-shadow: 0 3px 0 #7241261a, 0 6px 14px #80502426;
+  box-shadow:
+    0 3px 0 #7241261a,
+    0 6px 14px #80502426;
   font-size: clamp(18px, 2.7vmin, 27px);
   line-height: 1.25;
   word-break: keep-all;
@@ -405,7 +414,13 @@
 .petSay.hearable .readBtn {
   display: inline-flex;
 }
+.petSay.hush {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
 .tall .petSay {
+  bottom: calc(var(--floor) + var(--size) * 1.06);
   max-width: calc(100% - 28px);
 }
 .short .petFigure {
@@ -512,7 +527,9 @@
 }
 .petPlay .wished {
   background: #fff3c4;
-  box-shadow: 0 0 0 4px #ffd45f, var(--card);
+  box-shadow:
+    0 0 0 4px #ffd45f,
+    var(--card);
 }
 .tray {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -576,7 +593,9 @@
   filter: drop-shadow(0 8px 6px #6b413340);
 }
 .foodGhost.go {
-  transition: transform 0.28s, scale 0.12s;
+  transition:
+    transform 0.28s,
+    scale 0.12s;
 }
 .foodGhost[data-bite='1'] {
   scale: 0.82;
@@ -602,6 +621,13 @@
 }
 
 /* 목욕 */
+/* 거품과 이불은 입고 있는 장식보다 앞에 놓입니다. */
+.petRoom:is([data-mode='bath'], [data-mode='lull'], [data-mode='sleep']) .petCare {
+  z-index: 2;
+}
+.night .worn [data-id='glasses'] {
+  display: none;
+}
 .mud {
   aspect-ratio: 1.25;
   border-radius: 47% 53% 62% 38% / 55% 42% 58% 45%;
@@ -616,7 +642,9 @@
   background: radial-gradient(circle at 38% 32%, #fff 0 45%, #eef8ff 65%, #d3ebfb);
   box-shadow: 0 2px 5px #7fb4d44d;
   transform: translate(-50%, -50%);
-  transition: transform 0.4s, opacity 0.4s;
+  transition:
+    transform 0.4s,
+    opacity 0.4s;
 }
 .foam.gone {
   opacity: 0;
@@ -695,11 +723,12 @@
 }
 .zzz {
   position: absolute;
-  left: calc(50% + var(--size) * 0.3);
+  left: min(calc(50% + var(--size) * 0.3), calc(100% - var(--size) * 0.33));
   bottom: calc(var(--floor) + var(--size) * 0.72);
   display: none;
   font-size: calc(var(--size) * 0.13);
   line-height: 1;
+  white-space: nowrap;
   color: #fff;
 }
 [data-mode='sleep'] .zzz {
@@ -815,8 +844,8 @@
 .askHand::after {
   content: '🤚';
   position: absolute;
-  left: 46%;
-  top: 8%;
+  left: 60%;
+  top: 12%;
   font-size: calc(var(--pet) * 0.2);
   line-height: 1;
   pointer-events: none;
@@ -858,9 +887,8 @@
   color: #8a6a5c;
 }
 .petPlay .decoTabs .leave {
-  background: #ff9fb0;
-  color: #fff;
-  box-shadow: 0 4px #e8798d;
+  background: #ffb3c0;
+  box-shadow: 0 4px #ec8b9d;
   font-size: 19px;
 }
 .shelfRow {
@@ -949,7 +977,9 @@
   border: 5px solid #fff;
   border-radius: 32px;
   background: var(--tint);
-  box-shadow: 0 5px 0 #7241261f, 0 8px 18px #80502414;
+  box-shadow:
+    0 5px 0 #7241261f,
+    0 8px 18px #80502414;
   font-size: clamp(20px, 3.6vmin, 34px);
   word-break: keep-all;
 }
@@ -1048,7 +1078,9 @@
   padding: 12px 18px 20px;
   border-radius: 36px;
   background: #fff;
-  box-shadow: 0 6px 0 #72412624, 0 14px 34px #8050243b;
+  box-shadow:
+    0 6px 0 #72412624,
+    0 14px 34px #8050243b;
 }
 .endPet {
   width: min(56%, 27svh);
@@ -1150,7 +1182,9 @@
 .hideSpot.open .prop {
   opacity: 0;
   transform: translateY(45%) scale(0.7);
-  transition: transform 0.45s, opacity 0.45s;
+  transition:
+    transform 0.45s,
+    opacity 0.45s;
 }
 
 /* 공 던지기 */
@@ -1195,6 +1229,7 @@
   position: relative;
   left: auto;
   bottom: auto;
+  width: min(60vw, 28vh);
   width: min(72cqw, 46cqh);
   transform: none;
 }
@@ -1206,12 +1241,15 @@
 .pad {
   display: grid;
   place-items: center;
+  width: min(38vw, 14vh);
   width: min(42cqw, 21cqh, 230px);
   aspect-ratio: 1.12;
   border: 5px solid #fff;
   border-radius: 30px;
   background: var(--pad);
-  box-shadow: 0 6px 0 #7241262b, 0 9px 16px #80502426;
+  box-shadow:
+    0 6px 0 #7241262b,
+    0 9px 16px #80502426;
   cursor: pointer;
   touch-action: none;
 }
@@ -1315,10 +1353,6 @@
 .secrets small {
   color: #8a6a5c;
   word-break: keep-all;
-}
-.noteCard .primary {
-  position: sticky;
-  bottom: 0;
 }
 .petCard .tip {
   margin: 10px 0 16px;
@@ -1685,12 +1719,39 @@
   .petCard h2 {
     font-size: 24px;
   }
+  .noteCard .trait {
+    display: none;
+  }
+  .noteCard .growPath i {
+    width: 34px;
+    height: 34px;
+  }
+  .petCard.noteCard .cardPet {
+    width: 38svh;
+  }
   .petCard .trait,
   .nameIdeas {
     margin-bottom: 9px;
   }
   .nameForm input {
     padding: 7px;
+  }
+}
+@media (max-height: 720px) {
+  .noteCard .cardPet {
+    width: 14svh;
+  }
+  .noteCard .growPath,
+  .noteCard .trait {
+    margin-bottom: 9px;
+  }
+}
+@media (max-height: 600px) {
+  .noteCard .tip {
+    display: none;
+  }
+  .noteCard .stampLine {
+    margin: 0 0 12px;
   }
 }
 /* 작은 아이폰 */
@@ -2026,7 +2087,9 @@
   30% {
     scale: 1.1;
     background: #fff;
-    box-shadow: 0 0 0 7px #ffd45f, 0 0 34px #ffd45f;
+    box-shadow:
+      0 0 0 7px #ffd45f,
+      0 0 34px #ffd45f;
   }
 }
 @keyframes petLitStill {

@@ -13,7 +13,11 @@ const shapes = {
     oval(50, 50, 44, 44, '#ffffffd9', 'stroke="#a9d8f2" stroke-width="5"') +
       oval(35, 33, 10, 7, '#fff', 'stroke="none"'),
   ),
-  spark: svg(path('M50 0Q55 45 100 50Q55 55 50 100Q45 55 0 50Q45 45 50 0Z', '#fff3a8'), undefined, 0),
+  spark: svg(
+    path('M50 0Q55 45 100 50Q55 55 50 100Q45 55 0 50Q45 45 50 0Z', '#fff3a8'),
+    undefined,
+    0,
+  ),
 }
 const between = (a, b) => a + Math.random() * (b - a)
 
