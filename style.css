@@ -544,14 +544,14 @@ dialog h2 {
 .reader {
   width: min(36%, 22svh);
 }
-.word {
+.words .word {
   background: white;
   border-radius: 30px;
   padding: 16px 34px;
   box-shadow: var(--shadow);
   font-size: clamp(48px, 8vw, 76px);
 }
-.word strong {
+.words .word strong {
   color: #e45760;
   font-weight: 400;
 }
@@ -907,4 +907,123 @@ input {
     font-size: 18px;
     margin: auto;
   }
+}
+/* Animal postcards and the child's own gallery share one puzzle board. */
+.pictureList {
+  width: min(100%, 620px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
+}
+.pictureList button {
+  flex-direction: column;
+  padding: 5px 5px 8px;
+  gap: 6px;
+  font-size: clamp(16px, 3.6vw, 24px);
+}
+.pictureList:has(> a:only-child) {
+  display: block;
+}
+.pictureList .postcard {
+  border-radius: 14px;
+}
+.postcard {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  pointer-events: none;
+}
+.puzzle .tiles button {
+  position: relative;
+}
+.puzzle .piece {
+  position: absolute;
+  width: calc(100% * var(--n));
+  pointer-events: none;
+}
+.puzzle .pairHint {
+  outline: 4px solid #279665;
+  z-index: 1;
+  transform: scale(0.93);
+}
+.puzzle .solved {
+  gap: 0;
+}
+.puzzle .solved button {
+  border-radius: 0;
+}
+.puzzleTools button {
+  font-size: clamp(16px, 4.5vw, 22px);
+  padding: 8px 12px;
+}
+.memory button .pet-sprite {
+  display: none;
+}
+.memory button.flipped .pet-sprite {
+  display: block;
+}
+.memory button img {
+  display: none;
+  width: 100%;
+  border-radius: 8px;
+}
+.memory button.flipped img {
+  display: block;
+}
+.turns {
+  margin-left: 8px;
+  color: #996226;
+}
+.themes button {
+  padding-inline: clamp(8px, 3vw, 16px);
+  font-size: clamp(16px, 4vw, 22px);
+}
+.home .petBanner > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+  padding-inline: 6px;
+}
+.home .petBanner small {
+  text-wrap: balance;
+  word-break: keep-all;
+  line-height: 1.25;
+}
+#game.paint {
+  gap: clamp(10px, 1.7svh, 18px);
+}
+.paper [data-mark] * {
+  pointer-events: none;
+}
+.paper.erasing [data-mark] path,
+.paper.erasing [data-mark] ellipse,
+.paper.erasing [data-mark] rect {
+  pointer-events: visiblePainted;
+}
+.paint .paper {
+  width: min(100%, 45svh, 520px);
+}
+.brushOptions button {
+  min-width: 44px;
+  padding: 8px 12px;
+  font-size: 17px;
+}
+.brushOptions span {
+  display: block;
+  aspect-ratio: 1;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.brushOptions button[aria-pressed='true']:last-child:before {
+  content: '✓';
+  margin-right: 6px;
+}
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+}
+.stickers button {
+  width: clamp(44px, 12vw, 66px);
+  padding: 5px;
 }

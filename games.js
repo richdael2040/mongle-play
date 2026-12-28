@@ -1,19 +1,6 @@
-import {
-  svg,
-  at,
-  path,
-  box,
-  oval,
-  star,
-  heart,
-  bunny,
-  bear,
-  chick,
-  carrot,
-  flower,
-  cloud,
-  decor,
-} from './art.js'
+import { svg, at, path, box, oval, bunny, bear, chick, carrot, cloud, decor } from './art.js'
+import { loadPictures } from './studio.js'
+import { friends, sprite } from './pet-friends.js'
 
 function shuffle(items) {
   const a = items.slice()
@@ -132,74 +119,163 @@ export function maze({ root, win, ding }) {
     draw()
   })
 }
-const scene = (animal, sky, grass) =>
-  box(-2, -2, 304, 304, 0, sky) +
-  at(14, 14, 0.87, cloud) +
-  at(205, 8, 0.76, star) +
-  path('M-5 190Q150 124 305 203V305H-5Z', grass) +
-  at(54, 31, 1.94, animal) +
-  at(101, 174, 0.98, decor[7]) +
-  at(16, 199, 0.72, flower) +
-  at(210, 172, 0.68, carrot, 25) +
-  at(186, 244, 0.45, heart, -20) +
-  at(60, 263, 0.27, star)
-export function puzzle({ root, win, modal }) {
-  levels(root, ['4조각', '9조각', '16조각'], (area, level, restart) => {
-    const n = level + 2,
-      k = 300 / n,
-      art = scene(
-        pick([bear, bunny, chick]),
-        pick(['#9cdef9', '#ffcfdf', '#e1d6ff']),
-        pick(['#99d88b', '#7ddcca']),
-      )
-    const tiles = shuffle(numbers(n * n))
-    const solved = () => tiles.every((t, i) => t === i)
-    if (solved()) tiles.reverse()
-    area.innerHTML =
-      '<p>두 조각을 눌러 자리를 바꿔 봐!</p><div class="board tiles"></div><button class="hint">완성 그림 보기</button>'
-    area.querySelector('.hint').onclick = () =>
-      modal(
-        '<div class="sample">' + svg(art, '0 0 300 300') + '</div><button data-close>닫기</button>',
-      )
-    const board = area.querySelector('.tiles')
-    board.style.setProperty('--n', n)
-    let first = null
-    function draw() {
-      board.innerHTML = tiles
-        .map(
-          (t, i) =>
-            `<button aria-label="${i + 1}번 조각">${svg(art, [(t % n) * k, Math.floor(t / n) * k, k, k].join(' '))}</button>`,
+const postcards = friends.map(({ species }, i) => ({
+  name: species,
+  art: `<span class="postcard journey journey-${i}"></span>`,
+}))
+
+export async function puzzle({ root, win, modal, signal, tell }) {
+  let pictures
+  let collection = 0
+  function choose(index) {
+    collection = index
+    const list = index === 0 ? postcards : pictures
+    root.innerHTML = `<div class="row collections">
+   <button aria-pressed="${index === 0}">동물 친구들</button>
+   <button aria-pressed="${index === 1}">내 작품</button></div>
+   <p>어떤 그림을 맞춰 볼까?</p><div class="pictureList"></div>`
+    root.querySelectorAll('.collections button').forEach((b, i) => (b.onclick = () => choose(i)))
+    const grid = root.querySelector('.pictureList')
+    if (list === undefined) {
+      grid.textContent = '그림을 불러오는 중…'
+      return
+    }
+    if (!list.length) {
+      grid.innerHTML = '<a href="#paint">색칠하고 작품 저장하기</a>'
+      return
+    }
+    grid.innerHTML = list
+      .map(({ art, name }) => `<button>${art}<span>${name}</span></button>`)
+      .join('')
+    grid.querySelectorAll('button').forEach((b, i) => (b.onclick = () => play(list[i])))
+  }
+  function play({ art, name }) {
+    window.scrollTo(0, 0)
+    levels(root, ['4조각', '9조각', '16조각'], (area, level, restart) => {
+      const n = level + 2
+      const tiles = shuffle(numbers(n * n))
+      const solved = () => tiles.every((t, i) => t === i)
+      if (solved()) tiles.reverse()
+      area.innerHTML = `<p>두 조각을 눌러 자리를 바꿔 봐!</p><div class="board tiles"></div>
+    <div class="row puzzleTools"><button>그림 고르기</button><button>힌트</button><button>완성 그림</button></div>`
+      const board = area.querySelector('.tiles')
+      const [back, hint, full] = area.querySelectorAll('.puzzleTools button')
+      back.onclick = () => choose(collection)
+      full.onclick = () =>
+        modal(`<h2>${name}</h2><div class="sample">${art}</div><button data-close>닫기</button>`)
+      board.style.setProperty('--n', n)
+      let first = null
+      hint.onclick = () => {
+        const i =
+          first !== null && tiles[first] !== first ? first : tiles.findIndex((v, j) => v !== j)
+        if (i < 0) return
+        first = i
+        draw()
+        board.children[tiles.indexOf(i)].classList.add('pairHint')
+        tell('초록 테두리 조각을 눌러 봐!')
+      }
+      function draw() {
+        board.innerHTML = tiles
+          .map(
+            (t, i) =>
+              `<button aria-label="${i + 1}번 조각" class="${i === first ? 'selected' : ''}">
+        <span class="piece" style="left:-${(t % n) * 100}%;top:-${Math.floor(t / n) * 100}%">${art}</span>
+      </button>`,
+          )
+          .join('')
+        board.querySelectorAll('button').forEach(
+          (b, i) =>
+            (b.onclick = () => {
+              if (solved()) return
+              if (first === null) {
+                first = i
+                b.classList.add('selected')
+                return
+              }
+              ;[tiles[first], tiles[i]] = [tiles[i], tiles[first]]
+              first = null
+              draw()
+              if (solved()) {
+                board.classList.add('solved')
+                hint.disabled = true
+                win(restart, '그림이 완성됐어요!')
+              }
+            }),
         )
-        .join('')
-      board.querySelectorAll('button').forEach(
-        (b, i) =>
-          (b.onclick = () => {
-            if (solved()) return
-            if (first === null) {
-              first = i
-              b.classList.add('selected')
+      }
+      draw()
+    })
+  }
+  const requested = location.hash.split('/')[1]
+  choose(requested ? 1 : 0)
+  try {
+    const works = await loadPictures(signal)
+    if (signal.aborted) return
+    pictures = works.map(({ id, url }, i) => ({
+      id,
+      name: '내 그림 ' + (works.length - i),
+      art: `<img class="postcard" alt="" src="${url}" draggable="false">`,
+    }))
+  } catch {
+    if (signal.aborted) return
+    pictures = []
+    tell('저장된 그림을 불러올 수 없어요')
+  }
+  if (collection === 1 && root.querySelector('.pictureList')) {
+    const item = pictures.find((p) => String(p.id) === requested)
+    if (item) play(item)
+    else choose(1)
+  }
+}
+export function memory({ root, win, ding, signal, tell }) {
+  const themes = [friends.map((_, i) => sprite(i)), decor.map((art) => svg(art))]
+  let theme = 0
+  let loading
+  levels(root, ['3쌍', '6쌍', '8쌍'], (area, level, restart) => {
+    const count = [3, 6, 8][level]
+    const a = shuffle(themes[theme]).slice(0, count)
+    if (a.length < count) a.push(...shuffle(themes[0]).slice(0, count - a.length))
+    const deck = shuffle([...a, ...a])
+    area.innerHTML =
+      '<p>같은 그림 두 장을 찾아봐! <span class="turns">0번</span></p><div class="board tiles memory"></div>'
+    const turns = area.querySelector('.turns')
+    let flips = 0
+    const themesBar = document.createElement('div')
+    themesBar.className = 'row themes'
+    themesBar.innerHTML = ['동물 친구들', '소품', '내 작품']
+      .map((name, i) => `<button aria-pressed="${theme === i}">${name}</button>`)
+      .join('')
+    themesBar.querySelectorAll('button').forEach(
+      (b, i) =>
+        (b.onclick = async () => {
+          if (i === 2 && !themes[2]) {
+            try {
+              loading ??= loadPictures(signal)
+              const pictures = await loading
+              if (signal.aborted || !b.isConnected) return
+              if (!pictures.length) {
+                tell('먼저 색칠한 그림을 저장해 줘!')
+                return
+              }
+              themes[2] = pictures.map(
+                ({ url }) => `<img src="${url}" alt="내 작품" draggable="false">`,
+              )
+            } catch {
+              loading = null
+              tell('저장한 그림을 불러올 수 없어요')
               return
             }
-            ;[tiles[first], tiles[i]] = [tiles[i], tiles[first]]
-            first = null
-            draw()
-            if (solved()) win(restart, '그림이 완성됐어요!')
-          }),
-      )
-    }
-    draw()
-  })
-}
-export function memory({ root, win, ding }) {
-  levels(root, ['3쌍', '6쌍', '8쌍'], (area, level, restart) => {
-    const count = [3, 6, 8][level],
-      a = shuffle(decor).slice(0, count),
-      deck = shuffle([...a, ...a])
-    area.innerHTML = '<p>같은 그림 두 장을 찾아봐!</p><div class="board tiles memory"></div>'
+          }
+          if (i === 2 && themes[2].length < count) tell('빈자리는 동물 친구들이 채워 줄게!')
+          theme = i
+          restart()
+        }),
+    )
+    area.append(themesBar)
     const board = area.querySelector('.tiles')
     board.style.setProperty('--n', level ? 4 : 3)
     board.innerHTML = deck
-      .map((art, i) => `<button aria-label="${i + 1}번 카드"><span>?</span>${svg(art)}</button>`)
+      .map((art, i) => `<button aria-label="${i + 1}번 카드"><span>?</span>${art}</button>`)
       .join('')
     let open = null,
       wait = false,
@@ -208,6 +284,7 @@ export function memory({ root, win, ding }) {
       (b, i) =>
         (b.onclick = () => {
           if (wait || b.classList.contains('flipped')) return
+          turns.textContent = ++flips + '번'
           b.classList.add('flipped')
           if (!open) {
             open = { b, i }

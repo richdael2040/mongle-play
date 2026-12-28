@@ -1,4 +1,4 @@
-const version = 'mongle-play-v1'
+const version = 'mongle-play-v2'
 const files = [
   './',
   './index.html',
@@ -12,6 +12,15 @@ const files = [
   './studio.js',
   './games.js',
   './pets.js',
+  './pet-friends.js',
+  './pet-fx.js',
+  './pet-games.js',
+  './pet-decor.js',
+  './pets.css',
+  './pet-art.css',
+  './assets/friends.webp',
+  './assets/playroom.webp',
+  './assets/journeys.webp',
   './fonts/jua-korean-400-normal.woff2',
   './fonts/jua-latin-400-normal.woff2',
 ]

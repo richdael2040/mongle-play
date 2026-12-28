@@ -78,6 +78,19 @@ function transact(mode, operation) {
     }
   })
 }
+export async function loadPictures(signal) {
+  const works = await transact('readonly', (s) => s.getAll())
+  if (signal.aborted) return []
+  const pictures = works.reverse().map(({ id, bytes, time }) => ({
+    id,
+    time,
+    url: URL.createObjectURL(new Blob([bytes], { type: 'image/png' })),
+  }))
+  signal.addEventListener('abort', () => pictures.forEach((p) => URL.revokeObjectURL(p.url)), {
+    once: true,
+  })
+  return pictures
+}
 async function save(board, tell, button) {
   button.disabled = true
   try {
@@ -135,7 +148,7 @@ export async function album({ root, signal, modal, tell }) {
           const file = new File([blob], name, { type: 'image/png' })
           const share = navigator.canShare?.({ files: [file] })
           const d = modal(`<img class="full" src="${url}" alt="${date} 작품"><div class="row">
-       ${close}<button class="remove">삭제</button>${share ? '<button class="primary">공유</button>' : `<a class="primary" href="${url}" download="${name}">다운로드</a>`}</div>`)
+       ${close}<button class="remove">삭제</button><a href="#puzzle/${id}">퍼즐로 놀기</a>${share ? '<button class="primary">공유</button>' : `<a class="primary" href="${url}" download="${name}">다운로드</a>`}</div>`)
           if (share)
             d.querySelector('.primary').onclick = async () => {
               try {
@@ -200,21 +213,45 @@ const templates = [
 ]
 export function coloring({ root, tell }) {
   let color = colors[0],
-    pen = false,
+    tool = 0,
     index = 0,
-    line
+    line,
+    width = 6,
+    confined = true,
+    sticker = 0,
+    clipSerial = 0
   const sheets = []
+  const stickerNames = ['별', '하트', '꽃', '당근', '곰', '토끼', '병아리', '리본']
   root.innerHTML = `<div class="row templates">${['토끼', '집', '곰', '별', '빈 종이'].map((name, i) => `<button aria-label="${name}">${i === 4 ? '자유' : svg(templates[i], canvasView, 4)}</button>`).join('')}</div>
- <div class="board paper"></div><div class="palette">${colors.map((c, i) => `<button style="background:${c}" aria-label="${names[i]}"></button>`).join('')}</div>
- <div class="row tools"><button>채우기</button><button>연필</button><button>되돌리기</button>${saveBtn}</div>`
-  const board = root.querySelector('.paper')
+    <div class="board paper"></div>
+    <div class="row tools"><button>채우기</button><button>연필</button><button>스티커</button><button>지우개</button></div>
+    <div class="row brushOptions">${[3, 6, 14].map((size, i) => `<button aria-label="${['가는', '중간', '굵은'][i]} 선"><span style="width:${size + 4}px"></span></button>`).join('')}<button>선 안에만</button></div>
+    <div class="palette">${colors.map((c, i) => `<button style="background:${c}" aria-label="${names[i]}"></button>`).join('')}</div>
+    <div class="stickers">${decor.map((art, i) => `<button aria-label="${stickerNames[i]} 스티커">${svg(art)}</button>`).join('')}</div>
+    <p class="eraseHelp">지울 선이나 스티커, 색을 눌러 봐!</p>
+    <div class="row"><button class="undo">되돌리기</button>${saveBtn}</div>`
+  const board = root.querySelector('.paper'),
+    palette = root.querySelector('.palette')
   const tabs = root.querySelectorAll('.templates button'),
-    swatches = root.querySelectorAll('.palette button')
-  const [fill, draw, undo, saveArt] = root.querySelectorAll('.tools button')
+    swatches = palette.querySelectorAll('button')
+  const tools = root.querySelectorAll('.tools button'),
+    undo = root.querySelector('.undo'),
+    saveArt = root.querySelector('.save')
+  const brush = root.querySelector('.brushOptions'),
+    sizes = [...brush.querySelectorAll('button')],
+    lock = sizes.pop()
+  const stickers = root.querySelector('.stickers'),
+    stamps = stickers.querySelectorAll('button')
   const mark = (items, i) => items.forEach((el, j) => el.setAttribute('aria-pressed', i === j))
-  const mode = (isPen) => {
-    pen = isPen
-    mark([fill, draw], +pen)
+  function mode(i) {
+    tool = i
+    mark(tools, i)
+    brush.hidden = i !== 1
+    palette.hidden = i >= 2
+    lock.hidden = index === 4
+    stickers.hidden = i !== 2
+    root.querySelector('.eraseHelp').hidden = i !== 3
+    board.classList.toggle('erasing', i === 3)
   }
   function show(i) {
     index = i
@@ -228,10 +265,11 @@ export function coloring({ root, tell }) {
     }
     board.replaceChildren(sheets[i].picture)
     mark(tabs, i)
-    mode(i === 4)
+    mode(i === 4 ? 1 : 0)
     undo.disabled = !sheets[i].history.length
   }
   tabs.forEach((btn, i) => (btn.onclick = () => show(i)))
+  tools.forEach((btn, i) => (btn.onclick = () => mode(i)))
   swatches.forEach(
     (btn, i) =>
       (btn.onclick = () => {
@@ -239,10 +277,29 @@ export function coloring({ root, tell }) {
         mark(swatches, i)
       }),
   )
+  sizes.forEach(
+    (btn, i) =>
+      (btn.onclick = () => {
+        width = [3, 6, 14][i]
+        mark(sizes, i)
+      }),
+  )
+  stamps.forEach(
+    (btn, i) =>
+      (btn.onclick = () => {
+        sticker = i
+        mark(stamps, i)
+      }),
+  )
+  lock.onclick = () => {
+    confined = !confined
+    lock.setAttribute('aria-pressed', confined)
+  }
+  lock.setAttribute('aria-pressed', confined)
+  mark(sizes, 1)
+  mark(stamps, 0)
   mark(swatches, 0)
   show(0)
-  fill.onclick = () => mode(false)
-  draw.onclick = () => mode(true)
   undo.onclick = () => {
     const { history } = sheets[index]
     history.pop()?.()
@@ -250,38 +307,85 @@ export function coloring({ root, tell }) {
   }
   function point(e) {
     const rect = board.firstChild.getBoundingClientRect()
-    return [e.clientX - rect.left, e.clientY - rect.top]
-      .map((p) => Math.round((p * 300) / rect.width))
-      .join(' ')
+    return [e.clientX - rect.left, e.clientY - rect.top].map((p) =>
+      Math.round((p * 300) / rect.width),
+    )
+  }
+  function paintable(el) {
+    return el.hasAttribute('fill') && ![ink, 'none'].includes(el.getAttribute('fill'))
   }
   board.onpointerdown = (e) => {
     if (!e.isPrimary || e.target === board) return
     const { picture, history } = sheets[index]
-    const el = e.target
-    if (pen) {
-      board.setPointerCapture(e.pointerId)
-      const start = point(e)
+    const el = e.target,
+      [x, y] = point(e)
+    const mark = el.closest('[data-mark]')
+    if (tool === 3 && mark) {
+      const parent = mark.parentNode,
+        next = mark.nextSibling
+      mark.remove()
+      history.push(() => parent.insertBefore(mark, next))
+    } else if (tool === 2) {
+      const clamp = (v) => Math.max(0, Math.min(246, v - 27))
       picture.insertAdjacentHTML(
         'beforeend',
+        '<g data-mark="stamp">' + at(clamp(x), clamp(y), 0.54, decor[sticker]) + '</g>',
+      )
+      const placed = picture.lastChild
+      history.push(() => placed.remove())
+    } else if (tool === 1) {
+      const protect = confined && index !== 4
+      if (protect && !paintable(el)) return
+      board.setPointerCapture(e.pointerId)
+      // Keep foreground artwork above a confined stroke, including nested SVG groups.
+      const group = document.createElementNS(picture.namespaceURI, 'g')
+      group.setAttribute('data-mark', 'line')
+      let clip = '',
+        parent = picture,
+        before = null
+      if (protect) {
+        parent = el.parentNode
+        before = el.nextElementSibling
+        while (before?.hasAttribute('data-mark')) before = before.nextElementSibling
+        const local = parent.getScreenCTM().inverse().multiply(picture.getScreenCTM())
+        group.setAttribute(
+          'transform',
+          `matrix(${local.a} ${local.b} ${local.c} ${local.d} ${local.e} ${local.f})`,
+        )
+        const id = 'pencil-' + ++clipSerial
+        const shape = el.cloneNode(false)
+        const transform = picture.getScreenCTM().inverse().multiply(el.getScreenCTM())
+        shape.setAttribute(
+          'transform',
+          `matrix(${transform.a} ${transform.b} ${transform.c} ${transform.d} ${transform.e} ${transform.f})`,
+        )
+        group.innerHTML = `<clipPath id="${id}">${shape.outerHTML}</clipPath>`
+        clip = `clip-path="url(#${id})"`
+      }
+      group.insertAdjacentHTML(
+        'beforeend',
         path(
-          'M' + start + 'l0.01 0',
+          'M' + x + ' ' + y + 'l0.01 0',
           'none',
-          `stroke="${color}" stroke-width="6" pointer-events="none"`,
+          `stroke="${color}" stroke-width="${width}" ${clip}`,
         ),
       )
-      const stroke = picture.lastChild
-      line = stroke
-      history.push(() => stroke.remove())
+      parent.insertBefore(group, before)
+      line = group.lastChild
+      history.push(() => group.remove())
     } else {
-      const old = el.getAttribute('fill')
-      if (!old || old === 'none' || old === ink || old === color) return
-      el.setAttribute('fill', color)
+      if (!paintable(el)) return
+      const old = el.getAttribute('fill'),
+        value = tool === 3 ? '#ffffff' : color
+      if (old === value) return
+      el.setAttribute('fill', value)
       history.push(() => el.setAttribute('fill', old))
     }
     undo.disabled = false
   }
   board.onpointermove = (e) => {
-    if (line && e.isPrimary) line.setAttribute('d', line.getAttribute('d') + 'L' + point(e))
+    if (line && e.isPrimary)
+      line.setAttribute('d', line.getAttribute('d') + 'L' + point(e).join(' '))
   }
   board.onpointerup =
     board.onpointercancel =
@@ -291,7 +395,6 @@ export function coloring({ root, tell }) {
       }
   saveArt.onclick = () => save(board.firstChild, tell, saveArt)
 }
-
 export function dressUp({ root, tell }) {
   const options = [
     ['친구', [bunny, bear, chick]],

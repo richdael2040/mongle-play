@@ -1,0 +1,85 @@
+/* The atlas uses the existing save order. Keep each tile inside its own square. */
+.pet-sprite {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background-image: url('./assets/friends.webp');
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+  pointer-events: none;
+}
+/* The clear gutters are at y = 407 and 825 on the 1254 px sheet. */
+.pet-0,
+.pet-1,
+.pet-2 {
+  background-size: 307.35% auto;
+}
+.pet-0 {
+  background-position: 1.4% 0%;
+}
+.pet-1 {
+  background-position: 49.65% 0%;
+}
+.pet-2 {
+  background-position: 100% 0%;
+}
+.pet-3 {
+  background-position: 0% 48.7%;
+}
+.pet-4 {
+  background-position: 49.3% 48.7%;
+}
+.pet-5 {
+  background-position: 99.75% 48.7%;
+}
+.pet-6,
+.pet-7,
+.pet-8 {
+  background-size: 292.31% auto;
+}
+.pet-6 {
+  background-position: 0% 100%;
+}
+.pet-7 {
+  background-position: 49.4% 100%;
+}
+.pet-8 {
+  background-position: 100% 100%;
+}
+.pet-scenery {
+  background-color: #ffedce;
+  background-image: url('./assets/playroom.webp');
+  background-size: cover;
+  background-position: 50% 74%;
+  background-repeat: no-repeat;
+}
+.journey {
+  background: center / 305% auto no-repeat url('./assets/journeys.webp');
+}
+.journey-0 {
+  background-position: 0.39% 0.28%;
+}
+.journey-1 {
+  background-position: 50% 0.28%;
+}
+.journey-2 {
+  background-position: 99.61% 0.28%;
+}
+.journey-3 {
+  background-position: 0.39% 49.86%;
+}
+.journey-4 {
+  background-position: 50% 49.86%;
+}
+.journey-5 {
+  background-position: 99.61% 49.86%;
+}
+.journey-6 {
+  background-position: 0.39% 99.52%;
+}
+.journey-7 {
+  background-position: 50% 99.52%;
+}
+.journey-8 {
+  background-position: 99.61% 99.52%;
+}

@@ -103,7 +103,7 @@ function render() {
   session = new AbortController()
   popup.close()
   toast.hidden = true
-  const game = games.find(([id]) => id === location.hash.slice(1))
+  const game = games.find(([id]) => id === location.hash.slice(1).split('/')[0])
   document.body.className = game ? 'playing' : ''
   document.title = game ? game[1] + ' · 몽글 놀이터' : '몽글 놀이터'
   window.scrollTo(0, 0)
