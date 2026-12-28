@@ -195,29 +195,35 @@ body:not(.playing) {
 }
 .bar {
   display: grid;
-  grid-template-columns: 50px 1fr auto;
+  grid-template-columns: 46px 1fr auto;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  background: var(--tile);
-  border-radius: 34px;
+  gap: 10px;
+  padding: 2px 2px 4px;
+  background: transparent;
+  border-radius: 0;
 }
 .bar h1 {
-  font-size: clamp(23px, 5vw, 32px);
+  font-size: clamp(23px, 5.4vw, 30px);
+  text-align: left;
+  color: #3a2925;
+  letter-spacing: -0.02em;
 }
 .barRight {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 .bar .round {
-  box-shadow: 0 3px #80502a1a;
+  width: 44px;
+  height: 44px;
+  background: #fff;
+  box-shadow: 0 2px 8px #72412618;
 }
 /* 원본(우리 딸 놀이) 스타일의 2열 파스텔 홈 */
 .home.cozyHome {
   width: min(100%, 540px);
   min-width: 0;
-  padding: calc(env(safe-area-inset-top) + 18px) 16px max(24px, env(safe-area-inset-bottom));
+  padding: calc(env(safe-area-inset-top) + 12px) 16px max(18px, env(safe-area-inset-bottom));
 }
 body:has(.cozyHome) {
   background: #fff7ec;
@@ -227,7 +233,7 @@ body:has(.cozyHome) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 4px 14px;
+  padding: 0 4px 10px;
   text-align: left;
 }
 .cozyHome .cozyHead:before,
@@ -235,12 +241,12 @@ body:has(.cozyHome) {
   display: none;
 }
 .cozyHome .hi {
-  font-size: 17px;
+  font-size: 16px;
   color: #8c756b;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 .cozyHome h1 {
-  font-size: clamp(24px, 6.2vw, 34px);
+  font-size: clamp(24px, 6.2vw, 32px);
   line-height: 1.15;
   color: #3a2925;
   filter: none;
@@ -255,8 +261,8 @@ body:has(.cozyHome) {
 .cozyHome .audioBar .sound,
 .cozyHome .audioBar .bgmBtn {
   position: static;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   padding: 8px;
   background: #fff;
   box-shadow: 0 2px 8px #7241261a;
@@ -271,12 +277,31 @@ body:has(.cozyHome) {
   opacity: 0.65;
 }
 .cozyHome .petBanner {
-  margin: 0 0 14px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: #e5f5ce;
+  box-shadow: 0 3px 10px #72412612;
+  font-size: clamp(18px, 4.6vw, 22px);
+}
+.cozyHome .petBanner .mini {
+  width: 48px;
+  max-width: 48px;
+  transform: rotate(-6deg);
+}
+.cozyHome .petBanner .friends {
+  width: 72px;
+  max-width: 72px;
+}
+.cozyHome .petBanner small {
+  font-size: 13px;
 }
 .cozyHome nav.cardGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
+  gap: 10px;
   padding: 0;
 }
 .cozyHome nav.cardGrid a {
@@ -287,21 +312,21 @@ body:has(.cozyHome) {
   text-align: left;
   background: var(--tile);
   border: 0;
-  border-radius: 24px;
-  padding: 14px 14px 16px;
-  gap: 4px;
+  border-radius: 22px;
+  padding: 11px 13px 12px;
+  gap: 3px;
   box-shadow: 0 3px 10px #72412612;
-  min-height: 126px;
+  min-height: 102px;
 }
 .cozyHome .icoCircle {
-  width: 50px;
-  height: 50px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: #fff;
   display: grid;
   place-items: center;
-  padding: 7px;
-  margin-bottom: 6px;
+  padding: 6px;
+  margin-bottom: 4px;
   box-shadow: 0 2px 6px #72412612;
 }
 .cozyHome .icoCircle svg {
@@ -312,12 +337,12 @@ body:has(.cozyHome) {
 }
 .cozyHome nav.cardGrid b {
   font-weight: 400;
-  font-size: clamp(18px, 4.8vw, 22px);
+  font-size: clamp(17px, 4.6vw, 21px);
   color: #3a2925;
   line-height: 1.15;
 }
 .cozyHome nav.cardGrid .sub {
-  font-size: clamp(13px, 3.4vw, 15px);
+  font-size: clamp(12.5px, 3.3vw, 14.5px);
   color: #7c675d;
   line-height: 1.2;
 }
@@ -325,24 +350,59 @@ body:has(.cozyHome) {
   display: flex;
   justify-content: center;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 .cozyHome .trust span {
   background: #fff;
   color: #6b5a55;
   font-size: 14px;
-  padding: 7px 14px;
+  padding: 6px 14px;
   border-radius: 20px;
   box-shadow: 0 2px 6px #72412610;
 }
+.cozyHome .trust span::first-letter {
+  color: #2e9a62;
+}
 @media (min-width: 760px) {
   .home.cozyHome {
-    width: min(100%, 760px);
+    display: block;
+    width: min(100%, 880px);
+    min-height: 0;
+    padding: calc(env(safe-area-inset-top) + 20px) 24px max(24px, env(safe-area-inset-bottom));
   }
-  .cozyHome nav.cardGrid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
+  .home.cozyHome .cozyHead {
+    padding: 0 4px 14px;
   }
+  .home.cozyHome h1 {
+    font-size: 36px;
+  }
+  .home.cozyHome .audioBar .sound {
+    position: static;
+  }
+  .home.cozyHome nav.cardGrid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+  .home.cozyHome nav.cardGrid a {
+    padding: 14px 12px 15px;
+    min-height: 128px;
+  }
+  .home.cozyHome nav.cardGrid b {
+    font-size: 18px;
+    word-break: keep-all;
+  }
+  .home.cozyHome nav.cardGrid .sub {
+    font-size: 13px;
+    word-break: keep-all;
+  }
+  .home.cozyHome .petBanner {
+    max-width: 100%;
+    padding: 8px 20px;
+    margin: 0 0 14px;
+  }
+}
+body:has(.cozyHome) {
+  background: #fff7ec !important;
 }
 #game {
   display: flex;
@@ -362,10 +422,15 @@ body:has(.cozyHome) {
   gap: 10px;
   flex-wrap: wrap;
 }
-.primary,
-button[aria-pressed='true']:not(.sound) {
-  background: #ffda77;
-  box-shadow: 0 4px #eeb651;
+.primary {
+  background: #c94b18;
+  color: #fff;
+  box-shadow: 0 3px 10px #c94b1838;
+}
+button[aria-pressed='true']:not(.sound):not(.bgmBtn) {
+  background: #3a2925;
+  color: #fff;
+  box-shadow: 0 3px 8px #3a292530;
 }
 .board {
   width: min(100%, 58svh, 560px);
@@ -675,13 +740,13 @@ input {
   .hills {
     mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   }
-  .home {
+  .home:not(.cozyHome) {
     width: min(100%, 640px, 56svh);
   }
-  .home header:before {
+  .home:not(.cozyHome) header:before {
     background: linear-gradient(#bceaff, #ddf7ff 55%, #fff9ec 91%);
   }
-  .home header:after {
+  .home:not(.cozyHome) header:after {
     display: none;
   }
   .hills {
@@ -689,7 +754,7 @@ input {
   }
 }
 @media (min-width: 760px) and (min-aspect-ratio: 11/10) {
-  .home {
+  .home:not(.cozyHome) {
     display: grid;
     width: min(94%, 134svh, 1250px);
     min-height: 100svh;
@@ -701,102 +766,72 @@ input {
     padding: calc(16px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
       max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
-  body:not(.playing) {
-    background: linear-gradient(#c9efff, #fff9ec 45%) fixed;
-  }
-  .home header {
+  .home:not(.cozyHome) header {
     padding: 0;
   }
-  .home header:before {
+  .home:not(.cozyHome) header:before {
     display: none;
   }
-  .home .sound {
+  .home:not(.cozyHome) .sound {
     position: fixed;
     top: max(16px, env(safe-area-inset-top));
     right: max(18px, env(safe-area-inset-right));
   }
-  .home h1 {
+  .home:not(.cozyHome) h1 {
     font-size: min(6vw, 8svh, 74px);
   }
-  .home .hills {
+  .home:not(.cozyHome) .hills {
     margin-top: 4%;
   }
-  .home nav {
+  .home:not(.cozyHome) nav {
     grid-column: 2;
     grid-row: 1/4;
     padding: 0;
     gap: 2.4svh 3%;
   }
-  .home nav a {
+  .home:not(.cozyHome) nav a {
     padding: 9% 0;
     font-size: clamp(18px, 3svh, 32px);
   }
-  .home nav svg {
+  .home:not(.cozyHome) nav svg {
     height: clamp(64px, 13svh, 142px);
   }
-  .petBanner {
+  .home:not(.cozyHome) .petBanner {
     width: 100%;
     margin: 0;
     font-size: clamp(18px, 3svh, 28px);
     padding: 8px 3%;
   }
-  .petBanner small {
+  .home:not(.cozyHome) .petBanner small {
     font-size: clamp(13px, 1.9svh, 19px);
   }
-  .album {
+  .home:not(.cozyHome) .album {
     margin: 0 auto;
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .home {
-    width: 94%;
-    min-width: 0;
-    grid-template-columns: 39% 57%;
-    display: grid;
-    grid-template-rows: auto auto auto;
-    align-items: center;
-    gap: 10px 4%;
-    padding: 18px max(18px, env(safe-area-inset-right)) 20px max(18px, env(safe-area-inset-left));
+  .home.cozyHome {
+    width: min(100%, 760px);
+    padding: 10px 18px 16px;
   }
-  .home nav {
-    grid-column: 2;
-    grid-row: 1/4;
-    padding: 0;
+  .home.cozyHome nav.cardGrid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
   }
-  .home nav a {
-    padding: 3% 0 5%;
-    font-size: 16px;
+  .home.cozyHome nav.cardGrid a {
+    padding: 9px 8px;
+    min-height: 92px;
   }
-  .home nav svg {
-    height: 50px;
+  .home.cozyHome .icoCircle {
+    width: 36px;
+    height: 36px;
+    padding: 5px;
+    margin-bottom: 3px;
   }
-  .home h1 {
-    font-size: 32px;
+  .home.cozyHome nav.cardGrid b {
+    font-size: 14.5px;
   }
-  .home .sound {
-    position: absolute;
-    right: -3%;
-    top: -15px;
-  }
-  .home .hills {
-    margin-top: 10px;
-  }
-  .home header:before {
-    display: none;
-  }
-  .petBanner .friends {
-    display: none;
-  }
-  .petBanner {
-    width: 100%;
-    margin: 0;
-    font-size: 18px;
-  }
-  .petBanner small {
-    font-size: 13px;
-  }
-  .album {
-    font-size: 18px;
-    margin: auto;
+  .home.cozyHome nav.cardGrid .sub {
+    font-size: 11px;
   }
 }

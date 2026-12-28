@@ -259,16 +259,24 @@ async function easel({ root, tell, modal, ding, signal }, id, title, colored, ba
     serial = Date.now() % 1e6,
     view = { x: 0, y: 0, k: 1 },
     dirty
+  const barRight = root.closest('.play')?.querySelector('.barRight')
+  const clearTopPaint = () => barRight?.querySelectorAll('.paintTopAct').forEach((el) => el.remove())
+  clearTopPaint()
+  signal.addEventListener('abort', clearTopPaint, { once: true })
   root.className = 'paint easel'
-  root.innerHTML = `<div class="easelTop"><button class="back">도안 고르기</button><div class="sheetNav">${nav ? '<button class="prev" aria-label="이전 도안">‹</button>' : ''}<b>${title}</b>${nav ? '<button class="next" aria-label="다음 도안">›</button>' : ''}</div><button class="sample">본보기</button></div>
-    <div class="board paper"></div>
-    <div class="kitBox"><div class="tools">${tools.map(([name, d]) => `<button aria-label="${name}">${svg(path(d, '#fff'), '0 0 100 100', 8)}<span>${name}</span></button>`).join('')}</div>
-    <div class="options brush">${[4, 8, 14, 24].map((s, i) => `<button aria-label="굵기 ${i + 1}"><i style="width:${s * 0.8 + 4}px"></i></button>`).join('')}<button class="lock">선 안에만</button></div>
+  root.innerHTML = `<div class="board paper"></div>
+    <div class="easelTop">
+      <button class="prev sheetArrow" aria-label="이전 도안" ${nav ? '' : 'hidden'}>‹</button>
+      <div class="sheetTitle"><b>${title}</b><div class="sheetLinks"><button class="back">도안 고르기</button><button class="sample">본보기</button></div></div>
+      <button class="next sheetArrow" aria-label="다음 도안" ${nav ? '' : 'hidden'}>›</button>
+    </div>
+    <div class="kitBox"><div class="tools">${tools.map(([name, d]) => `<button aria-label="${name}">${svg(path(d, 'currentColor'), '0 0 100 100', 8)}<span>${name}</span></button>`).join('')}</div>
+    <div class="options brush">${[4, 8, 14, 24].map((s, i) => `<button aria-label="굵기 ${i + 1}"><i style="width:${s * 0.8 + 4}px"></i></button>`).join('')}<button class="lock">선 밖으로 안 나가기</button></div>
     <div class="options size">${['작게', '보통', '크게'].map((s) => `<button>${s}</button>`).join('')}<small>붙인 스티커는 끌어서 옮겨요</small></div>
     <div class="options wipe"><button data-wipe="fill">색만</button><button data-wipe="line">크레용만</button><button data-wipe="stamp">스티커만</button><button data-wipe="all">모두 지우기</button></div>
     <div class="inks"><div class="options shades">${palettes.map(([name]) => `<button>${name}</button>`).join('')}</div><div class="palette"></div></div>
     <div class="stickers">${stickerIds.map((s) => `<button aria-label="${props[s].name} 스티커">${svg(art(s))}</button>`).join('')}</div>
-    <div class="row finish"><button class="undo" aria-label="되돌리기">↶</button><button class="redo" aria-label="다시 하기">↷</button><button class="fit" hidden>원래 크기</button><button class="primary save">작품 저장</button></div></div>`
+    <div class="row finish"><button class="undo" aria-label="되돌리기">↶</button><button class="redo" aria-label="다시 하기">↷</button><button class="fit" hidden>원래 크기</button><button class="primary save">완성!</button></div></div>`
   const $ = (s) => root.querySelector(s),
     $$ = (s) => [...root.querySelectorAll(s)]
   const board = $('.paper')

@@ -165,7 +165,7 @@ function render() {
  <a class="round" href="#Main" aria-label="놀이터로">${svg(path('M62 24L36 50L62 76', 'none'), '0 0 100 100', 10)}</a>
  <h1>${title}</h1><div class="barRight"><button class="round bgmBtn" aria-label="배경음" aria-pressed="${bgm.isOn()}" title="배경음">${musicIcon()}</button><button class="round reset" aria-label="놀이 처음 화면으로">${svg(path('M24 33A32 32 0 1 1 19 60M22 13V36H45'), '0 0 100 100', 8)}</button></div></header>
  <div id="game" class="${id}"></div></section>`
-  if (id === 'album' || id === 'pets' || id === 'dress') app.querySelector('.reset').hidden = true
+  if (id === 'album' || id === 'pets' || id === 'dress' || id === 'paint') app.querySelector('.reset').hidden = true
   app.querySelector('.reset').onclick = () => {
     if (location.hash === '#' + id) render()
     else location.hash = '#' + id

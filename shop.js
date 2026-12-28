@@ -8,25 +8,25 @@ const shops = [
   [
     '과일 가게',
     '#ff8a7c',
-    '#fff0d8',
+    '#d7f5ea',
     'apple 500 banana 800 strawberry 1200 grape 1500 tangerine 300 peach 900 watermelon 2500 cherry 700',
   ],
   [
-    '몽글 빵집',
+    '빵집',
     '#f0a45c',
-    '#fff3dc',
+    '#ffe4db',
     'bread 1500 croissant 1200 donut 800 cupcake 1000 cake 2200 cookie 400 pretzel 900 pudding 600',
   ],
   [
     '장난감 가게',
     '#7cb8ea',
-    '#e6f2ff',
+    '#e8e1ff',
     'ball 700 car 1800 robot 2700 teddy 2400 kite 1300 blocks 1600 drum 2000 duck 500',
   ],
   [
     '꽃 가게',
     '#7fcf9f',
-    '#eafbe8',
+    '#fff1c4',
     'tulip 600 sunflower 900 rose 1100 daisy 300 cactus 1400 pot 800 clover 200 wateringcan 1900',
   ],
 ].map(([name, color, tint, stock]) => {
@@ -70,26 +70,39 @@ export function market({ root, modal, tell, ding }) {
     const saved = records('shop').total || 0
     root.className = 'shop'
     const next = trims.find(([need]) => need > saved)
-    root.innerHTML = `<div class="tabs levels">${['담기', '담고 더하기', '거스름돈까지'].map((n) => `<button>${n}</button>`).join('')}</div><p>어느 가게를 열어 볼까?</p><div class="shops">${shops
+    root.innerHTML = `<p class="deckAsk">어떤 가게를 열까요?</p><div class="shops shopRows">${shops
       .map(
-        (s, i) =>
-          `<button style="--roof:${s.color};--tint:${s.tint}"><span class="awning"></span><span class="window">${s.goods
+        (s) =>
+          `<button class="shopCardRow" style="--tint:${s.tint}"><b>${s.name}</b><span class="shopPreviewRow">${s.goods
             .slice(0, 4)
-            .map((g) => svg(art(g.id)))
-            .join('')}</span><b>${s.name}</b></button>`,
+            .map((g) => `<i>${svg(art(g.id))}</i>`)
+            .join('')}</span></button>`,
       )
       .join('')}</div>
-      <div class="piggy">${svg(`<g transform="translate(-50 -40)">${animalHead('piggy')}</g>`, '0 0 200 160', 5)}<span>저금통 <b>${won(saved)}</b><small>${next ? `${won(next[0] - saved)} 더 모으면 ‘${next[2]}’을 받아요` : '가게 장식을 모두 모았어요!'}</small></span></div>`
-    const tabs = root.querySelectorAll('.levels button')
-    press(tabs, level)
-    tabs.forEach(
-      (b, i) =>
-        (b.onclick = () => {
-          level = i
-          press(tabs, i)
-        }),
-    )
-    root.querySelectorAll('.shops button').forEach((b, i) => (b.onclick = () => day(shops[i])))
+      <div class="piggy piggyCozy">${svg(`<g transform="translate(-50 -40)">${animalHead('piggy')}</g>`, '0 0 200 160', 5)}<span><small>지금까지 번 돈</small><b>${won(saved)}</b><em class="piggyNext">${next ? `${won(next[0] - saved)} 더 모으면 ‘${next[2]}’ 장식!` : '가게 장식을 모두 모았어요!'}</em></span></div>`
+    root.querySelectorAll('.shops button').forEach((b, i) => (b.onclick = () => pickLevel(shops[i])))
+  }
+  function pickLevel(shop) {
+    window.scrollTo(0, 0)
+    root.className = 'shop diffPick'
+    const opts = [
+      ['쉬움', '손님이 달라는 만큼 담아요', '#d7f5ea'],
+      ['보통', '담고, 모두 얼마인지 맞혀요', '#ffefc2'],
+      ['어려움', '거스름돈까지 거슬러 줘요', '#ffdceb'],
+    ]
+    root.innerHTML = `<p class="deckAsk">얼마나 어렵게 할까요?</p><div class="diffButtons shopDiffs">${opts
+      .map(
+        ([name, desc, bg], lv) =>
+          `<button class="diffBtn stacked" style="--btn:${bg}" data-lv="${lv}"><b>${name}</b><small>${desc}</small></button>`,
+      )
+      .join('')}</div><button class="backToList">다른 가게 고르기</button>`
+    root.querySelectorAll('.diffBtn').forEach((b, lv) => {
+      b.onclick = () => {
+        level = lv
+        day(shop)
+      }
+    })
+    root.querySelector('.backToList').onclick = street
   }
   function day(shop) {
     window.scrollTo(0, 0)

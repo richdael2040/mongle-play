@@ -54,36 +54,45 @@ export function chain({ root, tell, ding, modal, signal }) {
     window.scrollTo(0, 0)
     root.className = 'words'
     const best = records('words')
-    root.innerHTML = `<p>누구랑 끝말잇기를 할까?</p><div class="rivals">${rivals.map(([id, name, note]) => `<button>${headIcon(id)}<b>${name}</b><small>${note}</small></button>`).join('')}</div>
-      <div class="tabs goals">${goals.map(([, n]) => `<button>${n}</button>`).join('')}</div><div class="tabs how"><button>보고 고르기</button><button>직접 쓰기</button></div>
-      <button class="primary begin">시작하기</button><p class="best">가장 길게 이은 기록 <b>${best.longest || 0}번</b> · 이긴 횟수 <b>${best.wins || 0}번</b></p>`
-    const wire = (sel, now, set) => {
-      const all = root.querySelectorAll(sel + ' button')
-      press(all, now())
-      all.forEach(
-        (b, i) =>
-          (b.onclick = () => {
-            set(i)
-            press(all, i)
-          }),
-      )
-    }
-    wire(
-      '.rivals',
-      () => rival,
-      (i) => (rival = i),
+    const modes = [
+      ['타자로 잇기', '생각나는 낱말을 내가 쳐요', '#e8e1ff', 1, 1],
+      ['골라서 잇기', '보고 고르기, 5번 이으면 성공', '#d7f5ea', 0, 0],
+      ['길게 골라서 잇기', '10번이나 이어 볼까요?', '#ffefc2', 0, 1],
+      ['끝없이 잇기', `기록 도전! 최고 ${best.longest || 0}번 · 승리 ${best.wins || 0}번`, '#ffdceb', 0, 2],
+    ]
+    root.innerHTML = `<p class="deckAsk">어떻게 할까요?</p>
+      <div class="diffButtons wordModes">${modes
+        .map(
+          ([title, desc, bg], i) =>
+            `<button class="diffBtn stacked" style="--btn:${bg}" data-mode="${i}"><b>${title}</b><small>${desc}</small></button>`,
+        )
+        .join('')}</div>
+      <div class="wordGuide">
+        <b>이렇게 이어요</b>
+        <div class="wordEx">사<em class="c1">자</em> → <em class="c1">자</em>동<em class="c2">차</em> → <em class="c2">차</em>표</div>
+        <small>앞말의 끝 글자로 시작하면 돼요</small>
+      </div>
+      <div class="rivalStrip">
+        <small>함께할 친구</small>
+        <div class="rivals miniRivals">${rivals.map(([id, name]) => `<button>${headIcon(id)}<span>${name}</span></button>`).join('')}</div>
+      </div>`
+    const allRivals = root.querySelectorAll('.rivals button')
+    press(allRivals, rival)
+    allRivals.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          rival = i
+          press(allRivals, i)
+        }),
     )
-    wire(
-      '.goals',
-      () => goal,
-      (i) => (goal = i),
-    )
-    wire(
-      '.how',
-      () => typing,
-      (i) => store('mongle-words-typing', (typing = i)),
-    )
-    root.querySelector('.begin').onclick = play
+    root.querySelectorAll('.wordModes button').forEach((b, i) => {
+      b.onclick = () => {
+        const [, , , isType, g] = modes[i]
+        store('mongle-words-typing', (typing = isType))
+        goal = g
+        play()
+      }
+    })
   }
   function play() {
     window.scrollTo(0, 0)

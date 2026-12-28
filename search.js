@@ -167,18 +167,32 @@ const ring = (t, c = '#ff5b6e') =>
 const toolRow =
   '<div class="row seekTools"><button class="map">장면 고르기</button><button class="hint">힌트 <b>3</b></button><button class="minus" aria-label="작게 보기">－</button><button class="plus" aria-label="크게 보기">＋</button></div>'
 
-function stageMap({ root }, game, intro, open) {
+function stageMap({ root }, game, intro, counts, unit, open) {
   window.scrollTo(0, 0)
   root.className = game
   const done = records(game)
-  root.innerHTML = `<p>${intro}</p><div class="starTotal">★ ${totalStars(game)} / ${places.length * 3}</div><div class="stageGrid">${places.map((p, i) => `<button data-stage="${i}">${picture(svg(p.draw(), '0 0 400 400', 2.6))}<span>${i + 1}. ${p.name}</span>${starRow(done[i])}</button>`).join('')}</div>`
+  root.innerHTML = `<p class="deckAsk">${intro}</p><div class="stageGrid stageGrid3">${places.map((p, i) => `<button data-stage="${i}">${picture(svg(p.draw(), '0 0 400 400', 2.6))}<span>${p.name}</span>${starRow(done[i])}</button>`).join('')}</div>`
   root.querySelectorAll('.stageGrid button').forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        const level = [1, 2, 4].findIndex((bit) => !((done[i] || 0) & bit))
-        open(i, level < 0 ? 2 : level)
-      }),
+    (b, i) => (b.onclick = () => pickDifficulty(i)),
   )
+  function pickDifficulty(index) {
+    window.scrollTo(0, 0)
+    const p = places[index],
+      bits = done[index] || 0
+    const colors = ['#d7f5ea', '#ffefc2', '#ffdceb']
+    root.className = `${game} diffPick`
+    root.innerHTML = `<div class="diffPreview">${picture(svg(p.draw(), '0 0 400 400', 2.6))}</div>
+      <h2 class="diffTitle">${p.name}</h2>
+      <div class="diffButtons">${levelNames
+        .map(
+          (n, lv) =>
+            `<button class="diffBtn" style="--btn:${colors[lv]}" data-lv="${lv}"><b>${n}</b><span>${counts[lv]}${unit}<i class="${bits & [1, 2, 4][lv] ? 'on' : ''}">★</i></span></button>`,
+        )
+        .join('')}</div>
+      <button class="backToList">다른 그림 고르기</button>`
+    root.querySelectorAll('.diffBtn').forEach((b, lv) => (b.onclick = () => open(index, lv)))
+    root.querySelector('.backToList').onclick = () => stageMap({ root }, game, intro, counts, unit, open)
+  }
 }
 function levelBar(index, level) {
   const place = places[index]
@@ -201,7 +215,7 @@ function finish(ctx, game, index, level, open, message) {
 
 export function hidden(ctx) {
   const { root, tell, ding } = ctx
-  const map = () => stageMap(ctx, 'find', '장면을 고르고 꼭꼭 숨은 물건을 찾아봐!', open)
+  const map = () => stageMap(ctx, 'find', '어디에서 찾아볼까요?', [4, 7, 10], '개 찾기', open)
   function open(index, level) {
     window.scrollTo(0, 0)
     const place = places[index],
@@ -332,7 +346,7 @@ const colorful = (id) =>
   ).has(id)
 export function difference(ctx) {
   const { root, tell, ding } = ctx
-  const map = () => stageMap(ctx, 'compare', '두 그림을 견주어 서로 다른 곳을 찾아봐!', open)
+  const map = () => stageMap(ctx, 'compare', '어떤 그림으로 할까요?', [4, 6, 9], '군데 찾기', open)
   function open(index, level) {
     window.scrollTo(0, 0)
     const place = places[index],

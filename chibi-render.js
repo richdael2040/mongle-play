@@ -117,7 +117,11 @@ function layerOrder(wear) {
   if (accLayer === 'back') list.push(['acc', 'acc', accIdx])
   if (wear.hair != null) list.push(['hair', 'hair_back', wear.hair])
   list.push(['base', 'base', 0])
-  for (const cat of ['socks', 'shoes', 'bottom', 'top', 'dress', 'idol']) {
+  const tucked = wear.top != null && CHIBI_WARDROBE.top.items[wear.top]?.tucked
+  const bodyCats = tucked
+    ? ['socks', 'shoes', 'top', 'bottom', 'dress', 'idol']
+    : ['socks', 'shoes', 'bottom', 'top', 'dress', 'idol']
+  for (const cat of bodyCats) {
     if (wear[cat] != null) list.push([cat, cat, wear[cat]])
   }
   if (accLayer === 'body') list.push(['acc', 'acc', accIdx])

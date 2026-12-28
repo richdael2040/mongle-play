@@ -2,7 +2,8 @@
 import { svg, at, path, box, star } from './art.js'
 import { art, props } from './props.js'
 import { animalHead, dollSvg, closet, garmentIcon, dyes } from './doll.js'
-import { isChibi, renderChibiURL } from './chibi-render.js'
+import { isChibi, loadChibiAssets, renderChibiURL, thumbDataURL } from './chibi-render.js'
+import { CHIBI_WARDROBE } from './chibi-data.js'
 import { places } from './places.js'
 import { friends, sprite } from './pet-friends.js'
 import {
@@ -160,34 +161,15 @@ export function makeMaze(level, index) {
   }
 }
 export function maze(ctx) {
-  const { root, tell, ding, modal } = ctx
-  let level = 0
-  menu()
-  function menu() {
+  const { root, ding, modal } = ctx
+  let level = 0,
+    current = 0
+  play(0)
+  function play(index) {
+    current = index
     window.scrollTo(0, 0)
     root.className = 'maze'
     const done = records('maze')
-    root.innerHTML = `<div class="tabs levels">${['쉬움', '보통', '어려움'].map((n) => `<button>${n}</button>`).join('')}</div><p>별 조각도 모으면서 길을 찾아봐!</p><div class="starTotal">★ ${totalStars('maze')} / 72</div><div class="numberGrid">${range(
-      8,
-    )
-      .map(
-        (i) =>
-          `<button><b>${i + 1}</b><span>${shapeNames[i]} 미로</span>${starRow(done[level * 8 + i])}</button>`,
-      )
-      .join('')}</div>`
-    const tabs = root.querySelectorAll('.levels button')
-    press(tabs, level)
-    tabs.forEach(
-      (b, i) =>
-        (b.onclick = () => {
-          level = i
-          menu()
-        }),
-    )
-    root.querySelectorAll('.numberGrid button').forEach((b, i) => (b.onclick = () => play(i)))
-  }
-  function play(index) {
-    window.scrollTo(0, 0)
     const m = makeMaze(level, index),
       { n, edges, start, goal } = m
     const [who, food] = travellers[(index + level * 3) % travellers.length]
@@ -215,13 +197,38 @@ export function maze(ctx) {
       finished = false,
       hint = '',
       timer
-    root.innerHTML = `<div class="stageHead"><b>${['쉬움', '보통', '어려움'][level]} ${index + 1}</b><span class="gems"></span></div><p>${calls[who]} ${props[food].name}까지 가게 손가락으로 길을 그려 줘!</p><div class="board mazeBoard"></div>
-      <div class="row mazeTools"><button class="map">문제 고르기</button><button class="hint">길 힌트</button><button class="backstep">되돌아가기</button></div>
-      <div class="row arrows">${['←', '↑', '↓', '→'].map((s, i) => `<button aria-label="${['왼쪽', '위', '아래', '오른쪽'][i]}">${s}</button>`).join('')}</div>`
+    const lvLabel = ['쉬움', '보통', '어려움'][level]
+    root.innerHTML = `<div class="mazeControls">
+      <div class="mazeLevels levels">${['쉬움', '보통', '어려움'].map((lb, i) => `<button aria-pressed="${i === level}">${lb}</button>`).join('')}</div>
+      <div class="mazeNums numberGrid">${range(8)
+        .map((i) => {
+          const cleared = Boolean(done[level * 8 + i])
+          return `<button aria-pressed="${i === index}" title="${shapeNames[i]} 미로">${i + 1}${cleared ? '<i>★</i>' : ''}</button>`
+        })
+        .join('')}</div>
+      <div class="stageHead mazeSub"><span>${calls[who]} ${props[food].name}까지 손가락으로 길을 그려요</span><span class="gems"></span></div>
+    </div>
+    <div class="board mazeBoard"></div>
+    <div class="mazeBottom">
+      <div class="row mazeTools">
+        <button class="backstep mazeActErase">지우기</button>
+        <button class="hint mazeActHint">힌트</button>
+        <button class="nextMaze mazeActNext">다음 ›</button>
+      </div>
+      <div class="row arrows">${['←', '↑', '↓', '→'].map((s, i) => `<button aria-label="${['왼쪽', '위', '아래', '오른쪽'][i]}">${s}</button>`).join('')}</div>
+    </div>`
+    root.querySelectorAll('.mazeLevels button').forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          level = i
+          play(0)
+        }),
+    )
+    root.querySelectorAll('.mazeNums button').forEach((b, i) => (b.onclick = () => play(i)))
     const board = root.querySelector('.board'),
       size = n * 100 + 40
     board.innerHTML = svg(
-      `<path d="${floor}" fill="#fffdf2" stroke="none"/><path class="hintLine" fill="none" stroke="#ffb300" stroke-width="20" stroke-dasharray="6 34"/><path class="trail" fill="none" stroke="#8fd0f6" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/><path d="${walls}" fill="none" stroke="#5f9c78" stroke-width="13"/><g class="gemsOn"></g>${at(center(goal)[0] - 38, center(goal)[1] - 38, 0.76, art(food))}<g class="walker">${`<g transform="translate(-44 -46) scale(.44) translate(-50 -16)">${animalHead(who)}</g>`}</g>`,
+      `<path d="${floor}" fill="#ffffff" stroke="none"/><path class="hintLine" fill="none" stroke="#ffb300" stroke-width="20" stroke-dasharray="6 34"/><path class="trail" fill="none" stroke="#ff7aa8" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><path d="${walls}" fill="none" stroke="#2c221e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><g class="gemsOn"></g>${at(center(goal)[0] - 38, center(goal)[1] - 38, 0.76, art(food))}<g class="walker">${`<g transform="translate(-44 -46) scale(.44) translate(-50 -16)">${animalHead(who)}</g>`}</g>`,
       `-20 -20 ${size} ${size}`,
       7,
     )
@@ -236,7 +243,7 @@ export function maze(ctx) {
         .filter((g) => !got.has(g))
         .map((g) => at(center(g)[0] - 26, center(g)[1] - 26, 0.52, star))
         .join('')
-      root.querySelector('.gems').innerHTML = `별 조각 ${got.size} / ${m.gems.length}`
+      root.querySelector('.gems').innerHTML = `${lvLabel} ${index + 1}/8 · ★ ${got.size}/${m.gems.length}`
     }
     function move(j) {
       const here = trail.at(-1)
@@ -297,11 +304,14 @@ export function maze(ctx) {
     root
       .querySelectorAll('.arrows button')
       .forEach((b, i) => (b.onclick = () => move(trail.at(-1) + [-1, -n, n, 1][i])))
-    root.querySelector('.map').onclick = menu
+    root.querySelector('.nextMaze').onclick = () => {
+      if (current === 7) level = (level + 1) % 3
+      play((current + 1) % 8)
+    }
     root.querySelector('.backstep').onclick = () => {
       if (finished || trail.length < 2) return
-      do trail.pop()
-      while (trail.length > 1 && edges[trail.at(-1)].length < 3)
+      trail = [start]
+      got = new Set()
       draw()
     }
     root.querySelector('.hint').onclick = () => {
@@ -342,14 +352,18 @@ export async function puzzle({ root, modal, signal, tell, ding }) {
   let pictures,
     collection = 0,
     level = load('mongle-puzzle-level', 0)
-  const names = ['동물 여행', '몽글 마을', '내 작품']
+  const names = () => [
+    `준비된 그림 ${journeys.length}`,
+    `몽글 마을 ${placeCards().length}`,
+    `내 작품 ${pictures ? pictures.length : 0}`,
+  ]
   const lists = () => [journeys, placeCards(), pictures]
   function choose(index) {
     collection = index
     window.scrollTo(0, 0)
     const list = lists()[index],
       best = records('puzzle')
-    root.innerHTML = `<div class="tabs collections">${names.map((n) => `<button>${n}</button>`).join('')}</div><p>어떤 그림을 맞춰 볼까?</p><div class="pictureList"></div>`
+    root.innerHTML = `<div class="tabs collections">${names().map((n) => `<button>${n}</button>`).join('')}</div><div class="pictureList"></div>`
     const tabs = root.querySelectorAll('.collections button')
     press(tabs, index)
     tabs.forEach((b, i) => (b.onclick = () => choose(i)))
@@ -517,154 +531,202 @@ export async function puzzle({ root, modal, signal, tell, ding }) {
     const item = pictures.find((p) => String(p.id) === requested)
     if (item) play(item)
     else choose(2)
+  } else {
+    const tab2 = root.querySelectorAll('.collections button')[2]
+    if (tab2) tab2.textContent = `내 작품 ${pictures.length}`
   }
 }
 
-// ---------- 짝 맞추기 ----------
-export function memory({ root, modal, ding, signal, tell }) {
+// ---------- 짝 맞추기 (원본 스타일: 일러스트 소품 · 아이돌 옷 · 내 작품·친구 · 동물) ----------
+export async function memory({ root, modal, ding, signal, tell }) {
   const pack = (ids) => ids.split(' ').map((id) => svg(art(id)))
-  const clothes = () =>
-    [
-      ['top', 3],
-      ['bottom', 5],
-      ['suit', 1],
-      ['suit', 3],
-      ['suit', 7],
-      ['suit', 10],
-      ['outer', 2],
-      ['shoes', 3],
-      ['shoes', 5],
-      ['hat', 5],
-      ['hat', 7],
-      ['neck', 0],
-      ['back', 0],
-      ['bottom', 2],
-    ].map(([s, i], n) => garmentIcon(s, i, (n * 5) % dyes.length))
-  const themes = [
-    ['동물', () => friends.map((_, i) => sprite(i))],
-    [
-      '간식',
-      () =>
-        pack(
-          'strawberry banana grape watermelon peach donut cupcake cake pudding icecream croissant cookie',
-        ),
-    ],
-    [
-      '바다',
-      () => pack('shell starfish fish crab octopus whale turtle boat anchor bucket duck moon'),
-    ],
-    ['옷장', clothes],
-    [
-      '내 친구',
-      async () => {
-        const saved = Array.isArray(load('mongle-closet-v1', []))
-          ? load('mongle-closet-v1', [])
-          : []
-        const list = []
-        for (const o of saved) {
-          try {
-            if (isChibi(o)) {
-              const url = await renderChibiURL(o, { size: 240, bg: false })
-              list.push(`<img src="${url}" alt="내 친구" draggable="false">`)
-            } else {
-              list.push(picture(dollSvg(o)))
-            }
-          } catch {}
+  const imgTag = (url, alt = '') => `<img src="${url}" alt="${alt}" draggable="false">`
+  let chibiReady = false
+  try {
+    await loadChibiAssets()
+    chibiReady = true
+  } catch {}
+  if (signal.aborted) return
+
+  const chibiThumbs = (pairs) =>
+    chibiReady
+      ? pairs.map(([cat, i]) => imgTag(thumbDataURL(cat, i), CHIBI_WARDROBE[cat].items[i].name))
+      : pack('crown bow star heart ribbon flower')
+
+  const cutePropsDeck = () =>
+    chibiThumbs([
+      ['headband', 0],
+      ['headband', 6],
+      ['headband', 3],
+      ['ribbon', 0],
+      ['ribbon', 1],
+      ['ribbon', 3],
+      ['prop', 1],
+      ['prop', 2],
+      ['prop', 3],
+      ['prop', 5],
+      ['acc', 2],
+      ['acc', 5],
+    ])
+  const idolDeck = () =>
+    chibiThumbs([
+      ['idol', 0],
+      ['idol', 1],
+      ['idol', 2],
+      ['idol', 3],
+      ['idol', 4],
+      ['idol', 5],
+      ['idol', 6],
+      ['idol', 7],
+      ['idol', 8],
+      ['dress', 0],
+      ['dress', 1],
+      ['dress', 3],
+    ])
+  const myWorksDeck = async () => {
+    const list = []
+    try {
+      const works = await loadPictures(signal)
+      works.forEach(({ url }) => list.push(imgTag(url, '내 작품')))
+    } catch {}
+    const saved = Array.isArray(load('mongle-closet-v1', []))
+      ? load('mongle-closet-v1', [])
+      : []
+    for (const o of saved) {
+      try {
+        if (isChibi(o)) {
+          const url = await renderChibiURL(o, { size: 240, bg: true })
+          list.push(imgTag(url, '내 친구'))
+        } else {
+          list.push(picture(dollSvg(o)))
         }
-        return list
-      },
-    ],
-    [
-      '내 작품',
-      async () =>
-        (await loadPictures(signal)).map(
-          ({ url }) => `<img src="${url}" alt="내 작품" draggable="false">`,
-        ),
-    ],
+      } catch {}
+    }
+    return list
+  }
+  const animalDeck = () => friends.map((_, i) => sprite(i))
+
+  const decks = [
+    { id: 'props', name: '귀여운 소품', desc: '왕관, 리본, 요술봉…', bg: '#ffe4db', load: cutePropsDeck },
+    { id: 'idol', name: '아이돌 옷', desc: '반짝반짝 무대 옷', bg: '#e8e1ff', load: idolDeck },
+    { id: 'mine', name: '내 작품·친구', desc: '내가 만든 그림·친구로 해요', bg: '#fff1c4', load: myWorksDeck },
+    { id: 'pets', name: '귀여운 동물', desc: '게코, 강아지, 고양이…', bg: '#d7f5ea', load: animalDeck },
   ]
-  let theme = 0,
-    cards = themes[0][1]()
-  levels(root, ['3쌍', '6쌍', '8쌍', '10쌍'], (area, level, restart) => {
-    const count = [3, 6, 8, 10][level],
-      key = theme + '-' + level
-    const faces = shuffle(cards).slice(0, count)
-    if (faces.length < count)
-      faces.push(
-        ...shuffle(themes[0][1]().concat(pack('star heart crown gift rocket'))).slice(
-          0,
-          count - faces.length,
-        ),
-      )
-    const deck = shuffle([...faces.keys(), ...faces.keys()]),
-      best = records('pairs')[key]
-    area.innerHTML = `<div class="tabs themes scroll">${themes.map(([n]) => `<button>${n}</button>`).join('')}</div><p>같은 그림 두 장을 찾아봐! <b class="turns">0번</b>${best ? ` <small>최고 ${best}번</small>` : ''}</p><div class="board tiles memory"></div>`
-    const tabs = area.querySelectorAll('.themes button')
-    press(tabs, theme)
-    tabs.forEach(
-      (b, i) =>
-        (b.onclick = async () => {
-          let next
-          try {
-            next = await themes[i][1]()
-          } catch {
-            return tell('저장한 그림을 불러올 수 없어요')
-          }
-          if (signal.aborted || !b.isConnected) return
-          if (!next.length)
-            return tell(
-              i === 4 ? '먼저 옷입히기에서 친구를 저장해 줘!' : '먼저 색칠한 그림을 저장해 줘!',
-            )
-          if (next.length < count) tell('빈자리는 동물 친구들이 채워 줄게!')
-          theme = i
-          cards = next
-          restart()
-        }),
-    )
-    const board = area.querySelector('.tiles')
-    board.style.setProperty('--n', [3, 4, 4, 5][level])
-    board.innerHTML = deck
+
+  let activeDeck = 0,
+    cards = cutePropsDeck()
+
+  async function pickDeck() {
+    window.scrollTo(0, 0)
+    root.className = 'pairs'
+    const myItems = await myWorksDeck()
+    if (signal.aborted) return
+    const previews = [
+      cutePropsDeck().slice(0, 3),
+      idolDeck().slice(0, 3),
+      myItems.length
+        ? [...myItems.slice(0, 3), ...cutePropsDeck().slice(0, Math.max(0, 3 - myItems.length))]
+        : [
+            chibiReady ? imgTag(thumbDataURL('ribbon', 0)) : svg(art('bow')),
+            chibiReady ? imgTag(thumbDataURL('acc', 2)) : svg(art('heart')),
+            chibiReady ? imgTag(thumbDataURL('prop', 1)) : svg(art('star')),
+          ],
+      animalDeck().slice(0, 3),
+    ]
+    const mineDesc = myItems.length
+      ? `내가 만든 그림·친구 ${myItems.length}개로 해요`
+      : '색칠이나 옷입히기 후 즐길 수 있어요'
+    root.innerHTML = `<p class="deckAsk">어떤 카드로 할까요?</p><div class="deckList">${decks
       .map(
-        (f, i) =>
-          `<button aria-label="${i + 1}번 카드" data-face="${f}"><span class="cardBack">${svg(star.replace('#ffdc62', '#fff'), '-20 -20 140 140', 0)}</span><span class="cardFace">${faces[f]}</span></button>`,
+        (d, i) =>
+          `<button class="deckCard" style="--deck:${d.bg}" data-deck="${i}"><span class="deckThumbs">${previews[i].map((h) => `<i>${h}</i>`).join('')}</span><span class="deckInfo"><b>${d.name}</b><small>${i === 2 ? mineDesc : d.desc}</small></span></button>`,
       )
-      .join('')
-    if (theme === 3) board.querySelectorAll('.cardFace').forEach((el) => fitIcons(el))
-    let open = null,
-      wait = false,
-      matches = 0,
-      turns = 0
-    board.querySelectorAll('button').forEach(
-      (b, i) =>
-        (b.onclick = () => {
-          if (wait || b.classList.contains('flipped')) return
-          b.classList.add('flipped')
-          if (!open) return (open = { b, i })
-          area.querySelector('.turns').textContent = ++turns + '번'
-          const prev = open
-          open = null
-          if (deck[i] !== deck[prev.i]) {
-            wait = true
-            return setTimeout(() => {
-              b.classList.remove('flipped')
-              prev.b.classList.remove('flipped')
-              wait = false
-            }, 850)
-          }
-          b.classList.add('matched')
-          prev.b.classList.add('matched')
-          ding(710 + matches * 20)
-          if (++matches < count) return
-          const record1 = !best || turns < best
-          if (record1) record('pairs', { [key]: turns })
-          ding(880)
-          const d = modal(
-            `<div class="prize">${svg(star)}</div><h2>${turns}번 만에 모두 찾았어요!</h2><p>${record1 ? '새로운 최고 기록이에요!' : `최고 기록은 ${best}번이에요`}</p><div class="row"><button data-close>돌아보기</button><button class="primary">한 번 더</button></div>`,
+      .join('')}</div>`
+    root.querySelectorAll('.deckCard').forEach((b, i) => {
+      b.onclick = async () => {
+        let next
+        try {
+          next = await decks[i].load()
+        } catch {
+          return tell('저장한 그림을 불러올 수 없어요')
+        }
+        if (signal.aborted || !b.isConnected) return
+        if (!next.length) return tell('먼저 색칠이나 옷입히기에서 작품을 저장해 줘!')
+        activeDeck = i
+        cards = next
+        play(0)
+      }
+    })
+  }
+
+  function play(startLevel = 0) {
+    window.scrollTo(0, 0)
+    root.className = 'pairs'
+    levels(
+      root,
+      ['6장', '12장', '16장', '20장'],
+      (area, level, restart) => {
+        const count = [3, 6, 8, 10][level],
+          key = activeDeck + '-' + level
+        const faces = shuffle(cards).slice(0, count)
+        if (faces.length < count) {
+          const filler = shuffle([...cutePropsDeck(), ...animalDeck()])
+          faces.push(...filler.slice(0, count - faces.length))
+        }
+        const deck = shuffle([...faces.keys(), ...faces.keys()]),
+          best = records('pairs')[key]
+        area.innerHTML = `<div class="stageHead"><b>${decks[activeDeck].name}</b><span class="movesRow"><b class="turns">0번</b>${best ? ` <small>최고 ${best}번</small>` : ''}</span></div><div class="board tiles memory"></div><div class="row"><button class="changeDeck">다른 카드 고르기</button><button class="reshuffle">다시 섞기</button></div>`
+        area.querySelector('.changeDeck').onclick = pickDeck
+        area.querySelector('.reshuffle').onclick = restart
+        const board = area.querySelector('.tiles')
+        board.style.setProperty('--n', [3, 4, 4, 5][level])
+        board.innerHTML = deck
+          .map(
+            (f, i) =>
+              `<button aria-label="${i + 1}번 카드" data-face="${f}"><span class="cardBack">${svg(star.replace('#ffdc62', '#fff'), '-20 -20 140 140', 0)}</span><span class="cardFace">${faces[f]}</span></button>`,
           )
-          d.querySelector('.primary').onclick = () => {
-            d.close()
-            restart()
-          }
-        }),
+          .join('')
+        let open = null,
+          wait = false,
+          matches = 0,
+          turns = 0
+        board.querySelectorAll('button').forEach(
+          (b, i) =>
+            (b.onclick = () => {
+              if (wait || b.classList.contains('flipped')) return
+              b.classList.add('flipped')
+              if (!open) return (open = { b, i })
+              area.querySelector('.turns').textContent = ++turns + '번'
+              const prev = open
+              open = null
+              if (deck[i] !== deck[prev.i]) {
+                wait = true
+                return setTimeout(() => {
+                  b.classList.remove('flipped')
+                  prev.b.classList.remove('flipped')
+                  wait = false
+                }, 850)
+              }
+              b.classList.add('matched')
+              prev.b.classList.add('matched')
+              ding(710 + matches * 20)
+              if (++matches < count) return
+              const record1 = !best || turns < best
+              if (record1) record('pairs', { [key]: turns })
+              ding(880)
+              const d = modal(
+                `<div class="prize">${svg(star)}</div><h2>${turns}번 만에 모두 찾았어요!</h2><p>${record1 ? '새로운 최고 기록이에요!' : `최고 기록은 ${best}번이에요`}</p><div class="row"><button data-close>돌아보기</button><button class="primary">한 번 더</button></div>`,
+              )
+              d.querySelector('.primary').onclick = () => {
+                d.close()
+                restart()
+              }
+            }),
+        )
+      },
+      startLevel,
     )
-  })
+  }
+
+  pickDeck()
 }

@@ -87,10 +87,12 @@ async function wardrobe(ctx) {
           <button class="undo miniUndo" aria-label="되돌리기" disabled title="되돌리기">↶</button>
           <button class="keep">친구로 저장</button>
           <a class="toStage" href="#dress/stage">그림 만들기</a>
-          <a class="toFriends" href="#dress/friends">내 친구들${savedCount() ? ` (${savedCount()})` : ''}</a>
         </div>
       </div>
       <div class="chibiGrid" aria-label="옷 고르기"></div>
+      <div class="chibiFootRow">
+        <a class="toFriends" href="#dress/friends">내 친구들 보기${savedCount() ? ` (${savedCount()})` : ''}</a>
+      </div>
     </div>
   </div>`
 
@@ -290,7 +292,7 @@ async function wardrobe(ctx) {
     const snapshot = cleanChibi(JSON.parse(JSON.stringify(outfit)))
     list.push(snapshot)
     if (!store(CLOSET, list)) return tell('저장 공간을 확인해 주세요')
-    $('.toFriends').textContent = `내 친구들 (${list.length})`
+    $('.toFriends').textContent = `내 친구들 보기 (${list.length})`
     ding(870)
     const preview = await renderChibiURL(snapshot, { size: 420, bg: true })
     if (signal.aborted) return
@@ -404,10 +406,33 @@ async function stage(ctx) {
     chosen = -1,
     tab = 0
 
-  root.className = 'dress'
+  const playTitle = root.closest('.play')?.querySelector('.bar h1')
+  if (playTitle) playTitle.textContent = '그림 꾸미기'
+  root.className = 'dress stageView'
   root.closest('.play').classList.add('room')
-  root.innerHTML = `${navBar(2)}<div class="fitting onStage"><div class="mirror"><div class="board theater"></div><div class="selected" hidden><button data-do="big">크게</button><button data-do="small">작게</button><button data-do="flip">뒤집기</button><button data-do="front">앞으로</button><button data-do="out">빼기</button></div></div>
-    <div class="wardrobe"><div class="stageBar"><div class="tabs stageTabs"><button>배경</button><button>친구</button><button>소품</button></div><button class="toPaint">색칠</button><button class="primary save">저장</button></div><div class="items"></div></div></div>`
+  root.innerHTML = `<div class="fitting onStage">
+    <div class="mirror">
+      <div class="board theater"></div>
+      <div class="selected stageFloat" hidden>
+        <button data-do="big" aria-label="크게">＋</button>
+        <button data-do="small" aria-label="작게">－</button>
+        <button data-do="flip">뒤집기</button>
+        <button data-do="front">앞으로</button>
+        <button data-do="out">그림에서 빼기</button>
+      </div>
+    </div>
+    <div class="wardrobe stageDock">
+      <div class="stageBar">
+        <div class="tabs stageTabs"><button>배경</button><button>친구</button><button>소품</button></div>
+        <a class="addNewFriend" href="#dress">+ 새 친구</a>
+      </div>
+      <div class="items"></div>
+      <div class="stageCta">
+        <button class="primary toPaint">밑그림 완성! 색칠하러 가기</button>
+        <button class="save">작품 저장</button>
+      </div>
+    </div>
+  </div>`
 
   const $ = (s) => root.querySelector(s),
     board = $('.theater')
