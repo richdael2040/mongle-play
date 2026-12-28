@@ -1,4 +1,4 @@
-const version = 'mongle-play-v7'
+const version = 'mongle-play-v8'
 const files = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const files = [
   './icon-192.png',
   './icon-512.png',
   './app.js',
+  './bgm.js',
   './style.css',
   './play.css',
   './art.js',

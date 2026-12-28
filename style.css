@@ -15,9 +15,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 :root {
-  --ink: #573c38;
-  --paper: #fff9ec;
-  --shadow: 0 5px 0 #7241261a, 0 8px 16px #8050240b;
+  --ink: #46322d;
+  --paper: #fff7ec;
+  --shadow: 0 4px 0 #72412614, 0 6px 14px #8050240b;
 }
 body {
   margin: 0;
@@ -195,17 +195,154 @@ body:not(.playing) {
 }
 .bar {
   display: grid;
-  grid-template-columns: 50px auto 50px;
+  grid-template-columns: 50px 1fr auto;
   align-items: center;
+  gap: 6px;
   padding: 4px 8px;
   background: var(--tile);
   border-radius: 34px;
 }
 .bar h1 {
-  font-size: clamp(25px, 5vw, 34px);
+  font-size: clamp(23px, 5vw, 32px);
+}
+.barRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .bar .round {
   box-shadow: 0 3px #80502a1a;
+}
+/* 원본(우리 딸 놀이) 스타일의 2열 파스텔 홈 */
+.home.cozyHome {
+  width: min(100%, 540px);
+  min-width: 0;
+  padding: calc(env(safe-area-inset-top) + 18px) 16px max(24px, env(safe-area-inset-bottom));
+}
+body:has(.cozyHome) {
+  background: #fff7ec;
+}
+.cozyHome .cozyHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px 14px;
+  text-align: left;
+}
+.cozyHome .cozyHead:before,
+.cozyHome .cozyHead:after {
+  display: none;
+}
+.cozyHome .hi {
+  font-size: 17px;
+  color: #8c756b;
+  margin-bottom: 2px;
+}
+.cozyHome h1 {
+  font-size: clamp(24px, 6.2vw, 34px);
+  line-height: 1.15;
+  color: #3a2925;
+  filter: none;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.cozyHome .audioBar {
+  display: flex;
+  gap: 7px;
+  flex: none;
+}
+.cozyHome .audioBar .sound,
+.cozyHome .audioBar .bgmBtn {
+  position: static;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px #7241261a;
+}
+.cozyHome .audioBar button[aria-pressed='true'],
+.bar .bgmBtn[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 2px 8px #7241261a;
+}
+.cozyHome .audioBar button[aria-pressed='false'],
+.bar .bgmBtn[aria-pressed='false'] {
+  opacity: 0.65;
+}
+.cozyHome .petBanner {
+  margin: 0 0 14px;
+}
+.cozyHome nav.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 0;
+}
+.cozyHome nav.cardGrid a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--tile);
+  border: 0;
+  border-radius: 24px;
+  padding: 14px 14px 16px;
+  gap: 4px;
+  box-shadow: 0 3px 10px #72412612;
+  min-height: 126px;
+}
+.cozyHome .icoCircle {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  margin-bottom: 6px;
+  box-shadow: 0 2px 6px #72412612;
+}
+.cozyHome .icoCircle svg {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  filter: none;
+}
+.cozyHome nav.cardGrid b {
+  font-weight: 400;
+  font-size: clamp(18px, 4.8vw, 22px);
+  color: #3a2925;
+  line-height: 1.15;
+}
+.cozyHome nav.cardGrid .sub {
+  font-size: clamp(13px, 3.4vw, 15px);
+  color: #7c675d;
+  line-height: 1.2;
+}
+.cozyHome .trust {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+.cozyHome .trust span {
+  background: #fff;
+  color: #6b5a55;
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px #72412610;
+}
+@media (min-width: 760px) {
+  .home.cozyHome {
+    width: min(100%, 760px);
+  }
+  .cozyHome nav.cardGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
 }
 #game {
   display: flex;

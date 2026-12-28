@@ -54,15 +54,21 @@ async function wardrobe(ctx) {
   let history = []
 
   const savedCount = () => myFriends().length
+  const barRight = root.closest('.play')?.querySelector('.barRight')
+  let stripBtn = null
+  if (barRight) {
+    barRight.querySelectorAll('.dressTopAct').forEach((el) => el.remove())
+    barRight.insertAdjacentHTML(
+      'afterbegin',
+      `<button class="dressTopAct stripPill">다 벗기</button>`,
+    )
+    stripBtn = barRight.querySelector('.stripPill')
+  }
   root.className = 'dress chibiRoom'
   root.innerHTML = `<div class="chibiLayout">
     <div class="chibiStageWrap">
       <div class="board chibiBoard">
         <canvas class="chibiCanvas" width="640" height="640" aria-label="옷입히기 인형"></canvas>
-        <div class="chibiTopBtns">
-          <button class="undo" aria-label="되돌리기" disabled>↶</button>
-          <button class="strip">다 벗기</button>
-        </div>
         <div class="chibiNudge" hidden>
           <button data-size="1.1" aria-label="크게">＋</button>
           <button data-size="0.91" aria-label="작게">－</button>
@@ -78,6 +84,7 @@ async function wardrobe(ctx) {
       <div class="chibiActions">
         <small>입힌 옷은 인형 위에서 끌어서 위치를 맞춰요</small>
         <div class="chibiActionBtns">
+          <button class="undo miniUndo" aria-label="되돌리기" disabled title="되돌리기">↶</button>
           <button class="keep">친구로 저장</button>
           <a class="toStage" href="#dress/stage">그림 만들기</a>
           <a class="toFriends" href="#dress/friends">내 친구들${savedCount() ? ` (${savedCount()})` : ''}</a>
@@ -189,7 +196,7 @@ async function wardrobe(ctx) {
     renderGrid()
   }
 
-  $('.strip').onclick = () => {
+  const doStrip = () => {
     edit(() => {
       const keepHair = outfit.wear.hair ?? 0
       const onlyHair = Object.keys(outfit.wear).every((k) => k === 'hair')
@@ -199,6 +206,7 @@ async function wardrobe(ctx) {
     })
     tell('옷을 다 벗겼어요')
   }
+  if (stripBtn) stripBtn.onclick = doStrip
 
   $('.undo').onclick = () => {
     if (!history.length) return

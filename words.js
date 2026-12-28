@@ -1,5 +1,6 @@
 // 끝말잇기: 동물 친구와 번갈아 낱말을 잇습니다.
 import { headIcon } from './doll.js'
+import { bgm } from './bgm.js'
 import { shuffle, pick, press, load, store, records, record } from './kit.js'
 import { words, follow, starts, isWord } from './dictionary.js'
 
@@ -30,7 +31,10 @@ export function chain({ root, tell, ding, modal, signal }) {
     typing = load('mongle-words-typing', 0),
     voice = load('mongle-words-voice', 1)
   const own = () => (Array.isArray(load(OWN, [])) ? load(OWN, []) : [])
-  signal.addEventListener('abort', () => window.speechSynthesis?.cancel())
+  signal.addEventListener('abort', () => {
+    window.speechSynthesis?.cancel()
+    bgm.duck(false)
+  })
   function say(text) {
     if (!voice || !window.speechSynthesis) return
     try {
@@ -38,8 +42,12 @@ export function chain({ root, tell, ding, modal, signal }) {
       const u = new SpeechSynthesisUtterance(text)
       u.lang = 'ko-KR'
       u.rate = 0.9
+      bgm.duck(true)
+      u.onend = u.onerror = () => bgm.duck(false)
       speechSynthesis.speak(u)
-    } catch {}
+    } catch {
+      bgm.duck(false)
+    }
   }
   lobby()
   function lobby() {

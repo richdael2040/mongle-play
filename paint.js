@@ -226,17 +226,26 @@ export function coloring(ctx) {
     } catch {}
     function open(i) {
       const sheet = sheets[i]
+      const list = sheet
+        ? sheets.map((s, idx) => [s, idx]).filter(([s]) => s.group === sheet.group).map(([, idx]) => idx)
+        : []
+      const pos = list.indexOf(i)
+      const nav =
+        list.length > 1
+          ? (dir) => open(list[(pos + dir + list.length) % list.length])
+          : null
       easel(
         ctx,
         i,
         sheet?.name ?? '빈 종이',
         sheet ? sheet.draw() : box(-6, -6, 312, 312, 0, '#ffffff'),
         () => chooser(group),
+        nav,
       )
     }
   }
 }
-async function easel({ root, tell, modal, ding, signal }, id, title, colored, back) {
+async function easel({ root, tell, modal, ding, signal }, id, title, colored, back, nav = null) {
   window.scrollTo(0, 0)
   let color = palettes[0][1][0][1],
     tool = id === BLANK ? 1 : 0,
@@ -251,7 +260,7 @@ async function easel({ root, tell, modal, ding, signal }, id, title, colored, ba
     view = { x: 0, y: 0, k: 1 },
     dirty
   root.className = 'paint easel'
-  root.innerHTML = `<div class="easelTop"><button class="back">도안 고르기</button><b>${title}</b><button class="sample">본보기</button></div>
+  root.innerHTML = `<div class="easelTop"><button class="back">도안 고르기</button><div class="sheetNav">${nav ? '<button class="prev" aria-label="이전 도안">‹</button>' : ''}<b>${title}</b>${nav ? '<button class="next" aria-label="다음 도안">›</button>' : ''}</div><button class="sample">본보기</button></div>
     <div class="board paper"></div>
     <div class="kitBox"><div class="tools">${tools.map(([name, d]) => `<button aria-label="${name}">${svg(path(d, '#fff'), '0 0 100 100', 8)}<span>${name}</span></button>`).join('')}</div>
     <div class="options brush">${[4, 8, 14, 24].map((s, i) => `<button aria-label="굵기 ${i + 1}"><i style="width:${s * 0.8 + 4}px"></i></button>`).join('')}<button class="lock">선 안에만</button></div>
@@ -323,6 +332,16 @@ async function easel({ root, tell, modal, ding, signal }, id, title, colored, ba
   $('.back').onclick = () => {
     if (dirty) flush()
     back()
+  }
+  if (nav) {
+    $('.prev').onclick = () => {
+      if (dirty) flush()
+      nav(-1)
+    }
+    $('.next').onclick = () => {
+      if (dirty) flush()
+      nav(1)
+    }
   }
   const isBlank = id === BLANK
   $('.sample').style.visibility = isBlank ? 'hidden' : ''

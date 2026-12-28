@@ -2,6 +2,7 @@
 import { svg, at, path, box, oval, star, heart, flower, cloud } from './art.js'
 import { friends, sprite } from './pet-friends.js'
 import { burst, pop, middle } from './pet-fx.js'
+import { bgm } from './bgm.js'
 
 export const games = [
   { id: 'catch', name: '간식 받기', icon: '🧺', color: '#ffe2bd', play: catching },
@@ -523,7 +524,9 @@ const pads = [
   ['꽃', flower, '#cdeed0', 784],
   ['구름', cloud, '#cfe6ff', 988],
 ]
-function singing({ field, figure, level, goal, score, hint, ding, fx, later, finish }) {
+function singing({ field, figure, level, goal, score, hint, ding, fx, later, finish, signal }) {
+  bgm.duck(true)
+  signal?.addEventListener('abort', () => bgm.duck(false), { once: true })
   const total = 4
   goal(total, '🎵')
   field.innerHTML = `<div class="gamePet">${figure}</div><div class="pads">${pads
@@ -595,8 +598,10 @@ function singing({ field, figure, level, goal, score, hint, ding, fx, later, fin
       burst(fx, ...middle(fx, pet), ['heart', 'star'], { n: 12 })
       hint('딩동댕! 똑같아!')
       later(1100, () => {
-        if (done === total) finish(grade(wrong, 1, 3), '우리 둘이 합창단!')
-        else next('이번엔 조금 더 길어!')
+        if (done === total) {
+          bgm.duck(false)
+          finish(grade(wrong, 1, 3), '우리 둘이 합창단!')
+        } else next('이번엔 조금 더 길어!')
       })
     }),
   )
