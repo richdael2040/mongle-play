@@ -46,17 +46,22 @@ export async function loadPictures(signal) {
 }
 // kind: paint 색칠한 그림, friend 꾸민 친구, scene 친구 무대
 export async function savePicture(board, kind, size = 900) {
-  const copy = board.cloneNode(true)
-  copy.setAttribute('width', size)
-  copy.setAttribute('height', size)
-  const image = new Image()
-  image.src =
-    'data:image/svg+xml;charset=utf-8,' +
-    encodeURIComponent(new XMLSerializer().serializeToString(copy))
-  await image.decode()
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
-  canvas.getContext('2d').drawImage(image, 0, 0, size, size)
+  const ctx = canvas.getContext('2d')
+  if (board instanceof HTMLCanvasElement) {
+    ctx.drawImage(board, 0, 0, size, size)
+  } else {
+    const copy = board.cloneNode(true)
+    copy.setAttribute('width', size)
+    copy.setAttribute('height', size)
+    const image = new Image()
+    image.src =
+      'data:image/svg+xml;charset=utf-8,' +
+      encodeURIComponent(new XMLSerializer().serializeToString(copy))
+    await image.decode()
+    ctx.drawImage(image, 0, 0, size, size)
+  }
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw Error('그림을 만들 수 없음')
   const bytes = await blob.arrayBuffer()

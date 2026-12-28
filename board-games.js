@@ -2,6 +2,7 @@
 import { svg, at, path, box, star } from './art.js'
 import { art, props } from './props.js'
 import { animalHead, dollSvg, closet, garmentIcon, dyes } from './doll.js'
+import { isChibi, renderChibiURL } from './chibi-render.js'
 import { places } from './places.js'
 import { friends, sprite } from './pet-friends.js'
 import {
@@ -555,16 +556,23 @@ export function memory({ root, modal, ding, signal, tell }) {
     ['옷장', clothes],
     [
       '내 친구',
-      () =>
-        (Array.isArray(load('mongle-closet-v1', [])) ? load('mongle-closet-v1', []) : [])
-          .map((o) => {
-            try {
-              return picture(dollSvg(o))
-            } catch {
-              return ''
+      async () => {
+        const saved = Array.isArray(load('mongle-closet-v1', []))
+          ? load('mongle-closet-v1', [])
+          : []
+        const list = []
+        for (const o of saved) {
+          try {
+            if (isChibi(o)) {
+              const url = await renderChibiURL(o, { size: 240, bg: false })
+              list.push(`<img src="${url}" alt="내 친구" draggable="false">`)
+            } else {
+              list.push(picture(dollSvg(o)))
             }
-          })
-          .filter(Boolean),
+          } catch {}
+        }
+        return list
+      },
     ],
     [
       '내 작품',

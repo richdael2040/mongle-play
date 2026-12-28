@@ -175,6 +175,10 @@ export function outline(picture) {
       el.dataset.band = 1
     }
   })
+  picture.querySelectorAll('image').forEach((el) => {
+    if (el.dataset.lineart) el.setAttribute('href', el.dataset.lineart)
+    el.setAttribute('pointer-events', 'none')
+  })
   return picture
 }
 const channel = (el) => (el.dataset.band ? 'stroke' : 'fill')
@@ -187,9 +191,9 @@ export function coloring(ctx) {
   const { root, signal } = ctx
   const wanted = location.hash.split('/')[1]
   if (wanted === 'scene' && handoff.scene)
-    return easel(ctx, 'scene', '친구 무대', handoff.scene, () => chooser(4))
-  let first = load('mongle-paint-tab', 4)
-  chooser(first in groups ? first : 4)
+    return easel(ctx, 'scene', '친구 무대', handoff.scene, () => chooser(7))
+  let first = load('mongle-paint-tab', 7)
+  chooser(first in groups ? first : 7)
 
   async function chooser(group) {
     store('mongle-paint-tab', group)

@@ -1,4 +1,4 @@
-const version = 'mongle-play-v6'
+const version = 'mongle-play-v7'
 const files = [
   './',
   './index.html',
@@ -14,6 +14,8 @@ const files = [
   './store.js',
   './props.js',
   './doll.js',
+  './chibi-data.js',
+  './chibi-render.js',
   './places.js',
   './sheets.js',
   './paint.js',
@@ -36,6 +38,19 @@ const files = [
   './assets/gecko-trip.webp',
   './assets/playroom.webp',
   './assets/journeys.webp',
+  './assets/dress/base.webp',
+  './assets/dress/hair_back.webp',
+  './assets/dress/hair_front.webp',
+  './assets/dress/top.webp',
+  './assets/dress/bottom.webp',
+  './assets/dress/dress.webp',
+  './assets/dress/idol.webp',
+  './assets/dress/socks.webp',
+  './assets/dress/shoes.webp',
+  './assets/dress/headband.webp',
+  './assets/dress/ribbon.webp',
+  './assets/dress/acc.webp',
+  './assets/dress/prop.webp',
   './fonts/jua-korean-400-normal.woff2',
   './fonts/jua-latin-400-normal.woff2',
 ]

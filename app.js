@@ -12,7 +12,7 @@ import { pets, petBanner } from './pets.js'
 const games = [
   ['paint', '색칠공부', '#ffd8df', coloring],
   ['maze', '미로찾기', '#cff0da', maze],
-  ['dress', '옷입히기', '#e5dbff', dressUp],
+  ['dress', '인형 옷입히기', '#e5dbff', dressUp],
   ['puzzle', '그림 퍼즐', '#d1eaff', puzzle],
   ['pairs', '짝 맞추기', '#ffebbb', memory],
   ['find', '숨은그림', '#ffded0', hidden],
