@@ -296,8 +296,7 @@ dialog .sample .postcard {
   gap: 7px;
   margin-top: 9px;
 }
-.palette button,
-.dyes button {
+.palette button {
   min-height: 0;
   aspect-ratio: 1;
   width: 100%;
@@ -309,8 +308,7 @@ dialog .sample .postcard {
   overflow: hidden;
   box-shadow: 0 2px 5px #80502440;
 }
-.palette button[aria-pressed='true'],
-.dyes button[aria-pressed='true'] {
+.palette button[aria-pressed='true'] {
   outline: 3px solid var(--ink);
 }
 .stickers {
@@ -332,8 +330,8 @@ dialog .sample .postcard {
 .stickers svg {
   max-height: 100%;
 }
-.undo,
-.redo {
+.finish .undo,
+.finish .redo {
   font: 700 24px/1 sans-serif;
   min-width: 50px;
 }
@@ -342,90 +340,141 @@ dialog .sample .postcard {
 .areas a {
   min-width: 25%;
 }
+/* 인형과 옷장이 한 화면에 함께 보이도록 높이를 화면에 맞춥니다 */
+.play.room {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 650px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+/* 안내 문구가 옷장을 가리지 않게 위쪽에 띄웁니다 */
+body:has(.room) #toast {
+  bottom: auto;
+  top: calc(env(safe-area-inset-top) + 74px);
+}
+.room #game {
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  padding-top: 8px;
+}
+.room .areas {
+  padding: 3px;
+}
 .fitting {
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  display: grid;
-  gap: 12px;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .mirror {
   position: relative;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   display: grid;
-  justify-items: center;
+  place-items: center;
 }
-.doll {
-  height: min(43svh, 620px);
-  width: auto;
+.room .doll {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   min-width: 0;
-  aspect-ratio: 320 / 456;
+  aspect-ratio: auto;
+  background: #efe6ff;
 }
 .doll svg {
+  width: 100%;
   height: 100%;
+  overflow: visible;
 }
 .sideTools {
   position: absolute;
-  right: 0;
-  top: 0;
-  display: grid;
-  gap: 8px;
+  top: 9px;
+  bottom: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.sideTools.left {
+  left: 9px;
+}
+.sideTools.right {
+  right: 9px;
 }
 .sideTools button {
-  width: 64px;
-  min-height: 48px;
-  padding: 5px;
-  font-size: 16px;
+  pointer-events: auto;
+  flex-direction: column;
+  gap: 1px;
+  width: 62px;
+  min-height: 46px;
+  padding: 4px 2px;
+  border-radius: 15px;
+  font-size: 13px;
   line-height: 1.1;
+  background: #ffffffee;
 }
-.sideTools .undo {
-  font-size: 24px;
+.sideTools button svg {
+  width: 21px;
+  height: 21px;
+}
+.sideTools .save {
+  background: #ffd975;
 }
 .nudge {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 64px;
+  margin-top: auto;
   display: grid;
-  gap: 8px;
+  gap: 5px;
+}
+.nudge[hidden],
+.selected[hidden] {
+  display: none;
 }
 .nudge button {
-  padding: 4px;
-  font-size: 16px;
+  min-height: 40px;
 }
 .nudge button:nth-child(-n + 2) {
-  font: 700 24px/1 sans-serif;
-}
-.nudge small {
-  word-break: keep-all;
-  font-size: 13px;
-  line-height: 1.2;
-  color: #94705f;
+  font: 700 22px/1 sans-serif;
 }
 .wardrobe {
-  display: grid;
-  gap: 10px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  justify-items: center;
+  min-height: 0;
+}
+.wardrobe .tabs.scroll {
+  padding: 3px;
+  flex: none;
 }
 .items {
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(2, 86px);
-  grid-auto-columns: 82px;
-  gap: 8px;
+  grid-template-rows: repeat(2, 74px);
+  grid-auto-columns: 78px;
+  gap: 7px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   max-width: 100%;
-  padding: 3px 3px 7px;
+  min-height: 0;
+  padding: 3px;
   scrollbar-width: none;
 }
 .items button {
   flex-direction: column;
   justify-content: space-between;
-  padding: 5px 3px 4px;
-  border-radius: 16px;
-  font-size: 13px;
+  padding: 4px 3px;
+  border-radius: 15px;
+  font-size: 12.5px;
   line-height: 1.05;
   word-break: keep-all;
   box-shadow: inset 0 0 0 2px #f0e2cc;
@@ -435,13 +484,24 @@ dialog .sample .postcard {
   background: var(--tile);
   box-shadow: inset 0 0 0 3px var(--deep);
 }
+.items button span {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .items svg,
 .items .pic {
-  height: 56px;
+  flex: 1;
+  min-height: 0;
+  height: auto;
   width: 100%;
 }
 .items b {
-  font: 24px/56px sans-serif;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font: 24px/1 sans-serif;
   color: #c2a994;
 }
 .items p {
@@ -450,46 +510,80 @@ dialog .sample .postcard {
   grid-row: span 2;
 }
 .items.scenes {
-  grid-auto-columns: 96px;
-  grid-template-rows: repeat(2, 100px);
+  grid-template-rows: 100px;
+  grid-auto-columns: 104px;
 }
 .items.scenes .pic {
-  height: 72px;
   object-fit: cover;
 }
 .items.dolls {
-  grid-template-rows: 150px;
-  grid-auto-columns: 104px;
+  grid-template-rows: 100px;
+  grid-auto-columns: 88px;
 }
-.items.dolls .pic {
-  height: 118px;
+.items.things {
+  grid-template-rows: 100px;
+  grid-auto-columns: 88px;
 }
-.items:not(.scenes, .dolls) button:not(:has(span)) svg {
-  height: 70px;
+.items.things button {
+  padding: 10px;
 }
-.dyes {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 5px;
-  width: min(100%, 520px);
+.paints {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0 3px;
 }
-.dyes:empty,
-.prints:empty {
+.paints::-webkit-scrollbar {
   display: none;
 }
-.prints {
-  display: flex;
-  gap: 5px;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.prints button {
+.paints > * {
   flex: none;
-  min-height: 44px;
+}
+.paints span {
+  font-size: 14px;
+  color: #94705f;
+}
+.paints small {
+  margin: auto;
+  color: #94705f;
+  font-size: 14px;
+}
+.paints button {
+  min-height: 38px;
   padding: 4px 11px;
   font-size: 15px;
   box-shadow: inset 0 0 0 2px #f0e2cc;
+}
+.paints .dye {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px #80502a44;
+}
+.paints .dye[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px #6b4334;
+}
+.stageBar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.stageBar .tabs {
+  flex: 1;
+  min-width: 0;
+  padding: 3px;
+}
+.stageBar > button {
+  flex: none;
+  padding: 6px 13px;
 }
 .missionBar {
   display: flex;
@@ -536,19 +630,27 @@ dialog .sample .postcard {
 .crew .pic {
   aspect-ratio: 300 / 446;
 }
+.onStage .mirror {
+  container-type: size;
+}
 .theater {
-  width: min(100%, 46svh, 640px);
+  width: min(100%, 46svh);
+  width: min(100cqw, 100cqh);
   aspect-ratio: 1;
 }
 .selected {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 5px;
 }
 .selected button {
   padding: 5px 10px;
-  font-size: 16px;
-  min-height: 44px;
+  font-size: 15px;
+  min-height: 42px;
+  white-space: nowrap;
 }
 
 /* 작품함 */
@@ -1230,38 +1332,34 @@ dialog .sample .postcard {
     justify-self: center;
   }
   .fitting {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 24px;
+    flex-direction: row;
+    gap: 18px;
   }
-  .fitting .doll {
-    height: min(72svh, 660px);
-  }
-  .theater {
-    width: min(100%, 66svh);
-  }
-  .items {
-    grid-auto-flow: row;
-    grid-template: none;
-    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
-    grid-auto-rows: 92px;
-    width: 100%;
-    max-height: 42svh;
-    overflow: hidden auto;
-  }
-  .items.scenes {
-    grid-template: none;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    grid-auto-rows: 104px;
-  }
-  .items.dolls {
-    grid-template: none;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    grid-auto-rows: 150px;
+  .wardrobe {
+    flex: 0 0 min(48%, 520px);
   }
   .wardrobe .tabs.scroll {
     flex-wrap: wrap;
     justify-content: center;
+  }
+  .items,
+  .items.scenes,
+  .items.dolls,
+  .items.things {
+    flex: 1;
+    align-content: start;
+    grid-auto-flow: row;
+    grid-template: none;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-auto-rows: 98px;
+    overflow: hidden auto;
+  }
+  .items.scenes {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    grid-auto-rows: 118px;
+  }
+  .items.dolls {
+    grid-auto-rows: 138px;
   }
   .twins {
     grid-template-columns: 1fr 1fr;
@@ -1312,25 +1410,55 @@ dialog .sample .postcard {
     flex-wrap: wrap;
     justify-content: center;
   }
+  /* 가게: 손님과 바구니는 왼쪽, 진열대는 오른쪽 */
+  #game:has(.shelf) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto 1fr auto auto;
+    align-items: center;
+    justify-items: center;
+    gap: 12px 24px;
+  }
+  #game:has(.shelf) > .shopFront,
+  #game:has(.shelf) > .dayBar {
+    grid-column: 1 / 3;
+    width: 100%;
+  }
+  #game:has(.shelf) > .shelf {
+    grid-row: 3 / 6;
+    grid-column: 2;
+    width: 100%;
+    align-self: start;
+  }
+  #game:has(.shelf) .shelf svg {
+    height: clamp(42px, 13svh, 108px);
+  }
+  .easel .palette {
+    gap: 10px;
+  }
 }
 @media (min-width: 600px) and (max-aspect-ratio: 11/10) {
   .items {
     grid-template-rows: repeat(2, 112px);
-    grid-auto-columns: 108px;
+    grid-auto-columns: 112px;
   }
   .items button {
     font-size: 16px;
   }
-  .items svg,
-  .items .pic {
-    height: 74px;
+  .items.scenes,
+  .items.dolls,
+  .items.things {
+    grid-template-rows: 150px;
+    grid-auto-columns: 144px;
   }
-  .items.scenes {
-    grid-template-rows: repeat(2, 128px);
-    grid-auto-columns: 128px;
+  .sideTools button {
+    width: 78px;
+    min-height: 62px;
+    font-size: 16px;
   }
-  .items.scenes .pic {
-    height: 96px;
+  .paints {
+    height: 50px;
+    justify-content: center;
   }
   .stickers button {
     width: 72px;
@@ -1349,7 +1477,6 @@ dialog .sample .postcard {
 @media (orientation: landscape) and (max-height: 520px) {
   #game .paper,
   #game .seek,
-  #game .theater,
   #game .mazeBoard,
   #game .jigsaw,
   #game .memory {
@@ -1359,9 +1486,32 @@ dialog .sample .postcard {
   #game .twins .seek {
     width: min(100%, 58svh);
   }
-  .fitting .doll,
-  .doll {
-    height: 62svh;
+}
+@media (orientation: landscape) and (min-width: 1000px) {
+  .play.room {
+    min-height: 480px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .play.room {
+    min-height: 390px;
+    padding-top: calc(env(safe-area-inset-top) + 6px);
+  }
+  .wardrobe .tabs.scroll {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .sideTools button {
+    min-height: 40px;
+  }
+  .room .bar h1 {
+    font-size: 21px;
+  }
+  .room .bar .round {
+    width: 38px;
+    height: 38px;
+    min-height: 0;
+    min-width: 0;
   }
 }
 @media (min-width: 640px) and (orientation: landscape) and (max-height: 520px) {
@@ -1396,16 +1546,28 @@ dialog .sample .postcard {
   }
 }
 @media (max-width: 355px) {
-  .items {
-    grid-template-rows: repeat(2, 80px);
-    grid-auto-columns: 74px;
-  }
   .kitBox .tools svg {
     display: none;
   }
-  .sideTools button,
-  .nudge {
+  .sideTools {
+    top: 6px;
+    bottom: 6px;
+    gap: 4px;
+  }
+  .sideTools button {
     width: 54px;
+    min-height: 40px;
+    font-size: 12px;
+  }
+  .sideTools button svg {
+    width: 17px;
+    height: 17px;
+  }
+  .nudge {
+    gap: 4px;
+  }
+  .nudge button {
+    min-height: 34px;
   }
 }
 

@@ -1,4 +1,4 @@
-import { svg, at, path, box, heart } from './art.js'
+import { svg, at, path, box, heart, ink } from './art.js'
 import { art, props } from './props.js'
 import { places } from './places.js'
 import {
@@ -10,7 +10,12 @@ import {
   hairs,
   prints,
   skins,
+  irises,
   looks,
+  mouthNames,
+  dyeOf,
+  dyeable,
+  placeOf,
   friends,
   blank,
   drawDoll,
@@ -70,7 +75,8 @@ const valid = (o) => {
   if (!looks.some(([id]) => id === clean.look)) clean.look = 'round'
   for (const [k, n] of [
     ['skin', skins.length],
-    ['mouth', 4],
+    ['mouth', mouthNames.length],
+    ['iris', irises.length],
     ['hair', hairs.length],
     ['hairDye', hairDyes.length],
   ])
@@ -99,171 +105,210 @@ export function dressUp(ctx) {
   if (area === 'stage') return stage(ctx)
   if (area === 'friends') return crew(ctx)
 
-  const nav = navBar(0)
-  root.innerHTML = `${nav}<div class="fitting"><div class="mirror"><div class="board doll"></div>
-    <div class="sideTools"><button class="undo" aria-label="되돌리기">↶</button><button class="lucky">깜짝<br>코디</button><button class="mission">옷<br>미션</button><button class="strip" aria-label="모두 벗기">비우기</button></div>
-    <div class="nudge" hidden><button data-size="1.12" aria-label="크게">＋</button><button data-size="0.89" aria-label="작게">－</button><button data-size="0" aria-label="제자리로">제자리</button><small>인형 위에서 끌면 움직여요</small></div></div>
-    <div class="wardrobe"><div class="tabs scroll">${tabs.map((t) => `<button data-tab="${t}">${labels[t]}</button>`).join('')}</div><div class="items"></div><div class="dyes"></div><div class="prints"></div>
-    <div class="row finish"><button class="keep">내 친구로 저장</button><button class="primary save">작품 저장</button></div></div></div>`
+  root.closest('.play').classList.add('room')
+  root.innerHTML = `${navBar(0)}<div class="fitting"><div class="mirror"><div class="board doll"></div>
+    <div class="sideTools left"><button class="undo">${icon('undo')}되돌리기</button><button class="lucky">${icon('dice')}깜짝 코디</button><button class="mission">${icon('flag')}옷 미션</button><button class="strip">${icon('hanger')}비우기</button></div>
+    <div class="sideTools right"><button class="keep">${icon('heart')}친구 저장</button><button class="save">${icon('photo')}작품 저장</button><div class="nudge" hidden><button data-size="1.12" aria-label="크게">＋</button><button data-size="0.89" aria-label="작게">－</button><button data-size="0">제자리</button></div></div></div>
+    <div class="wardrobe"><div class="tabs scroll">${tabs.map((t) => `<button data-tab="${t}">${labels[t]}</button>`).join('')}</div><div class="items"></div><div class="paints"></div></div></div>`
   const $ = (s) => root.querySelector(s),
     $$ = (s) => [...root.querySelectorAll(s)]
-  const board = $('.doll')
-  const view = '-10 -66 320 456'
-  const show = () => {
-    board.innerHTML = svg(backdrop() + drawDoll(outfit), view, 3.2)
-    store(NOW, outfit)
-    $('.undo').disabled = !history.length
-  }
+  const board = $('.doll'),
+    items = $('.items')
+  let cells = []
   const backdrop = () =>
-    box(-90, -80, 480, 480, 0, '#efe6ff') +
-    `<g stroke="none">${range(24)
+    box(-700, -400, 1700, 1100, 0, '#efe6ff') +
+    `<g stroke="none">${range(60)
       .map((i) =>
         at(
-          (i % 6) * 70 - 60 + (Math.floor(i / 6) % 2) * 34,
-          Math.floor(i / 6) * 84 - 40,
+          (i % 12) * 74 - 270 + (Math.floor(i / 12) % 2) * 37,
+          Math.floor(i / 12) * 84 - 48,
           0.14,
           heart.replace('#ff8194', '#fff'),
         ),
       )
       .join('')}</g>` +
-    path('M-90 340Q150 306 400 340V420H-90Z', '#d7c4f7') +
+    path('M-700 348Q150 318 1000 348V900H-700Z', '#d7c4f7') +
     `<ellipse class="sh" stroke="none" cx="150" cy="378" rx="92" ry="12" fill="#b89fe6"/>`
-  const change = (edit) => {
-    history.push(JSON.stringify(outfit))
+  const show = () => {
+    // 키 큰 모자나 귀가 없으면 인형을 조금 더 크게 보여 줍니다.
+    const tall =
+      outfit.wear.hat ||
+      outfit.wear.hand ||
+      ['rabbit', 'capy', 'cow', 'kitty'].includes(outfit.who) ||
+      (outfit.who === 'kid' && [4, 5, 9].includes(outfit.hair))
+    board.innerHTML = svg(
+      backdrop() + drawDoll(outfit),
+      tall ? '-10 -66 320 462' : '-10 -22 320 418',
+      2.6,
+    )
+    store(NOW, outfit)
+    $('.undo').disabled = !history.length
+  }
+  const remember = (before = JSON.stringify(outfit)) => {
+    history.push(before)
     if (history.length > 60) history.shift()
+  }
+  const change = (edit) => {
+    remember()
     edit()
     show()
-    drawItems()
+    refresh()
   }
   $('.undo').onclick = () => {
     outfit = JSON.parse(history.pop())
     show()
-    drawItems()
+    fill()
   }
   $('.lucky').onclick = () => {
-    change(() => (outfit = randomOutfit(outfit.who)))
+    remember()
+    outfit = randomOutfit(outfit.who)
+    show()
+    fill()
     ding(780)
   }
   $('.strip').onclick = () => change(() => (outfit.wear = {}))
 
-  function drawItems() {
-    const items = $('.items'),
-      dye = $('.dyes'),
-      print = $('.prints')
-    const scroll = items.scrollLeft
-    press($$('.tabs button'), tabs.indexOf(tab))
-    dye.innerHTML = print.innerHTML = ''
-    const worn = outfit.wear[tab]
-    $('.nudge').hidden = !movable.includes(tab) || !worn
-    let cells = []
+  // 칸 하나: [이름, 그림, 골랐는지, 고르기]
+  function listCells() {
     if (tab === 'who')
-      cells = friends.map(([id, name]) => [
+      return friends.map(([id, name]) => [
         name,
         headIcon(id),
-        outfit.who === id,
+        () => outfit.who === id,
         () => (outfit.who = id),
       ])
-    else if (tab === 'face0') {
-      cells = looks.map(([id, name]) => [
+    if (tab === 'face0') {
+      const face = looks.map(([id, name]) => [
         name,
-        svg(
-          outfit.who === 'kid'
-            ? drawDoll({ ...outfit, look: id, wear: {} })
-            : drawDoll({ ...outfit, look: id, wear: {} }),
-          '40 0 220 200',
-          4,
-        ),
-        outfit.look === id,
+        svg(drawDoll({ ...outfit, look: id, wear: {} }), '38 -4 224 200', 4),
+        () => outfit.look === id,
         () => (outfit.look = id),
       ])
-      if (outfit.who === 'kid')
-        cells.push(
-          ...range(4).map((i) => [
-            ['방긋', '활짝', '빙그레', '오!'][i],
-            svg(drawDoll({ ...outfit, mouth: i, wear: {} }), '90 100 120 100', 3),
-            outfit.mouth === i,
-            () => (outfit.mouth = i),
-          ]),
-        )
-    } else if (tab === 'hair') {
-      if (outfit.who === 'kid')
-        cells = hairs.map(([name], i) => [
+      if (outfit.who !== 'kid') return face
+      return [
+        ...face,
+        ...mouthNames.map((name, i) => [
           name,
-          hairIcon(i, outfit.hairDye),
-          outfit.hair === i,
-          () => (outfit.hair = i),
-        ])
-    } else {
-      const [, c = 0, p = 0] = worn || []
-      cells = [
-        ['없음', '', !worn, () => delete outfit.wear[tab]],
-        ...closet[tab][1].map((g, i) => [
-          g.name,
-          worn?.[0] === i
-            ? garmentIcon(tab, i, c, p)
-            : garmentIcon(tab, i, (i * 5 + 1) % dyes.length),
-          worn?.[0] === i,
-          () => {
-            const old = outfit.wear[tab]
-            if (old?.[0] === i) return
-            outfit.wear[tab] = [i, (i * 5 + 1) % dyes.length, 0, ...(old || []).slice(3)]
-            if (tab === 'suit') {
-              delete outfit.wear.top
-              delete outfit.wear.bottom
-            }
-            if (tab === 'top' || tab === 'bottom') delete outfit.wear.suit
-          },
+          svg(drawDoll({ ...outfit, mouth: i, wear: {} }), '84 90 132 96', 3),
+          () => outfit.mouth === i,
+          () => (outfit.mouth = i),
         ]),
       ]
     }
+    if (tab === 'hair')
+      return outfit.who === 'kid'
+        ? hairs.map(([name], i) => [
+            name,
+            hairIcon(i, outfit.hairDye),
+            () => outfit.hair === i,
+            () => (outfit.hair = i),
+          ])
+        : []
+    return [
+      ['없음', '', () => !outfit.wear[tab], () => delete outfit.wear[tab]],
+      ...closet[tab][1].map((g, i) => [
+        g.name,
+        garmentIcon(tab, i, dyeOf(tab, i)),
+        () => outfit.wear[tab]?.[0] === i,
+        () => {
+          const old = outfit.wear[tab]
+          if (old?.[0] === i) return
+          outfit.wear[tab] = [i, dyeOf(tab, i), 0]
+          if (tab === 'suit') {
+            delete outfit.wear.top
+            delete outfit.wear.bottom
+          }
+          if (tab === 'top' || tab === 'bottom') delete outfit.wear.suit
+          if (movable.includes(tab) && !hinted) {
+            hinted = true
+            tell('인형 위에서 끌어 옮길 수 있어요')
+          }
+        },
+      ]),
+    ]
+  }
+  // 옷장 한 칸을 새로 채웁니다. 옷을 고를 때마다 전부 다시 그리지 않습니다.
+  function fill() {
+    press($$('.tabs.scroll button'), tabs.indexOf(tab))
+    cells = listCells()
     items.innerHTML = cells.length
       ? cells
           .map(
-            ([name, icon, on]) =>
-              `<button aria-pressed="${on}" aria-label="${name}">${icon || '<b>✕</b>'}<span>${name}</span></button>`,
+            ([name, icon]) =>
+              `<button aria-label="${name}">${icon || '<b>✕</b>'}<span>${name}</span></button>`,
           )
           .join('')
       : '<p>동물 친구는 머리 모양 대신 모자를 골라 보세요!</p>'
-    items.querySelectorAll('button').forEach((b, i) => (b.onclick = () => change(cells[i][3])))
+    ;[...items.querySelectorAll('button')].forEach(
+      (b, i) => (b.onclick = () => change(cells[i][3])),
+    )
     if (!['who', 'face0', 'hair'].includes(tab)) fitIcons(items)
-    items.scrollLeft = scroll
-    const swatches = (el, list, current, set) => {
-      el.innerHTML = list
-        .map(
-          ([name, hex]) =>
-            `<button aria-label="${name}" aria-pressed="${name === current}" style="background:${hex}"></button>`,
-        )
-        .join('')
-      el.querySelectorAll('button').forEach((b, i) => (b.onclick = () => change(() => set(i))))
+    items.scrollTo(0, 0)
+    refresh()
+    items
+      .querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  function refresh() {
+    const worn = outfit.wear[tab],
+      paints = $('.paints')
+    items.querySelectorAll('button').forEach((b, i) => {
+      const on = cells[i][2]()
+      b.setAttribute('aria-pressed', on)
+      if (!on || !worn) return
+      b.querySelector('svg').outerHTML = garmentIcon(tab, worn[0], worn[1], worn[2])
+      fitIcons(b)
+    })
+    $('.nudge').hidden = !movable.includes(tab) || !worn
+    paints.innerHTML = ''
+    const swatches = (label, list, current, set) => {
+      paints.insertAdjacentHTML('beforeend', `<span>${label}</span>`)
+      list.forEach(([name, hex], i) => {
+        const b = document.createElement('button')
+        b.className = 'dye'
+        b.style.background = hex
+        b.setAttribute('aria-label', name)
+        b.setAttribute('aria-pressed', i === current)
+        b.onclick = () => {
+          remember()
+          set(i)
+          show()
+          tab === 'hair' || tab === 'face0' ? fill() : refresh()
+        }
+        paints.append(b)
+      })
     }
-    if ((tab === 'who' || tab === 'face0') && outfit.who === 'kid')
+    const kid = outfit.who === 'kid'
+    if (kid && (tab === 'who' || tab === 'face0'))
       swatches(
-        dye,
+        '살빛',
         skins.map((c, i) => ['살빛 ' + (i + 1), c]),
-        '살빛 ' + (outfit.skin + 1),
+        outfit.skin,
         (i) => (outfit.skin = i),
       )
-    if (tab === 'hair' && outfit.who === 'kid')
-      swatches(dye, hairDyes, hairDyes[outfit.hairDye][0], (i) => (outfit.hairDye = i))
-    if (worn && !(tab === 'hand' && worn[0] < 16)) {
-      swatches(dye, dyes, dyes[worn[1]][0], (i) => (outfit.wear[tab][1] = i))
-      print.innerHTML = prints
-        .map((n, i) => `<button aria-pressed="${worn[2] === i}">${n}</button>`)
-        .join('')
-      print
-        .querySelectorAll('button')
-        .forEach((b, i) => (b.onclick = () => change(() => (outfit.wear[tab][2] = i))))
+    if (kid && tab === 'face0') swatches('눈', irises, outfit.iris, (i) => (outfit.iris = i))
+    if (kid && tab === 'hair')
+      swatches('머리색', hairDyes, outfit.hairDye, (i) => (outfit.hairDye = i))
+    if (worn && dyeable(tab, worn[0])) {
+      swatches('색', dyes, worn[1], (i) => (outfit.wear[tab][1] = i))
+      paints.insertAdjacentHTML('beforeend', '<span>무늬</span>')
+      prints.forEach((name, i) => {
+        const b = document.createElement('button')
+        b.textContent = name
+        b.setAttribute('aria-pressed', worn[2] === i)
+        b.onclick = () => change(() => (outfit.wear[tab][2] = i))
+        paints.append(b)
+      })
     }
+    if (!paints.childElementCount)
+      paints.innerHTML = `<small>${worn ? '이 소품은 색이 정해져 있어요' : slots.includes(tab) ? '하나 고르면 색과 무늬도 바꿀 수 있어요' : ''}</small>`
   }
-  $$('.tabs button').forEach(
-    (b) =>
-      (b.onclick = () => {
-        tab = b.dataset.tab
-        $('.items').scrollLeft = 0
-        drawItems()
-        b.scrollIntoView({ block: 'nearest', inline: 'center' })
-      }),
-  )
+  function turn(next) {
+    tab = next
+    fill()
+    root.querySelector(`[data-tab="${tab}"]`).scrollIntoView({ block: 'nearest', inline: 'center' })
+  }
+  $$('.tabs.scroll button').forEach((b) => (b.onclick = () => turn(b.dataset.tab)))
   $$('.nudge button').forEach(
     (b) =>
       (b.onclick = () =>
@@ -272,9 +317,7 @@ export function dressUp(ctx) {
             size = +b.dataset.size
           outfit.wear[tab] = size
             ? [
-                w[0],
-                w[1],
-                w[2],
+                ...w.slice(0, 3),
                 w[3] || 0,
                 w[4] || 0,
                 Math.max(0.5, Math.min(1.8, (w[5] || 1) * size)),
@@ -282,40 +325,66 @@ export function dressUp(ctx) {
             : w.slice(0, 3)
         })),
   )
+  // 장식은 어느 칸을 보고 있든 바로 끌 수 있고, 옷은 누르면 그 옷 칸이 열립니다.
   let drag = null
   board.onpointerdown = (e) => {
-    const w = outfit.wear[tab]
-    if (!e.isPrimary || !movable.includes(tab) || !w) return
-    board.setPointerCapture(e.pointerId)
+    if (!e.isPrimary) return
+    const touched = e.target.closest('[data-slot]')?.dataset.slot
+    const slot = movable.includes(touched)
+      ? touched
+      : !touched && movable.includes(tab) && outfit.wear[tab]
+        ? tab
+        : null
+    try {
+      board.setPointerCapture(e.pointerId)
+    } catch {}
+    const w = outfit.wear[slot]
     drag = {
+      slot,
+      touched,
       x: e.clientX,
       y: e.clientY,
-      dx: w[3] || 0,
-      dy: w[4] || 0,
+      dx: w?.[3] || 0,
+      dy: w?.[4] || 0,
       before: JSON.stringify(outfit),
       moved: false,
     }
   }
   board.onpointermove = (e) => {
-    if (!drag || !e.isPrimary) return
-    const unit = 320 / board.firstChild.getBoundingClientRect().width / zoomOf(tab),
-      w = outfit.wear[tab]
+    if (!drag?.slot || !e.isPrimary) return
+    const far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y)
+    if (!drag.moved && far < 6) return
+    if (!drag.moved) {
+      drag.moved = true
+      board
+        .querySelectorAll(drag.slot === 'hand' ? '.fist' : drag.slot === 'back' ? '.strap' : 'none')
+        .forEach((el) => el.remove())
+      if (tab !== drag.slot) turn(drag.slot)
+    }
+    const unit = 1 / board.firstChild.getScreenCTM().a / zoomOf(drag.slot),
+      w = outfit.wear[drag.slot]
     const limit = (v, m) => Math.max(-m, Math.min(m, Math.round(v)))
-    outfit.wear[tab] = [
-      w[0],
-      w[1],
-      w[2],
+    const now = [
+      ...w.slice(0, 3),
       limit(drag.dx + (e.clientX - drag.x) * unit, 130),
       limit(drag.dy + (e.clientY - drag.y) * unit, 170),
       w[5] || 1,
     ]
-    drag.moved = true
-    show()
+    outfit.wear[drag.slot] = now
+    // 끄는 동안에는 그 장식의 자리만 바꿔서 느린 기기에서도 부드럽게 따라옵니다.
+    board
+      .querySelector(`[data-slot="${drag.slot}"]`)
+      ?.setAttribute('transform', placeOf(drag.slot, now))
   }
-  board.onpointerup = board.onpointercancel = () => {
-    if (drag?.moved) history.push(drag.before)
+  board.onpointerup = board.onpointercancel = (e) => {
+    if (!drag || !e.isPrimary) return
+    const { moved, before, touched } = drag
     drag = null
-    $('.undo').disabled = !history.length
+    if (moved) {
+      remember(before)
+      show()
+      refresh()
+    } else if (e.type === 'pointerup' && touched && touched !== tab) turn(touched)
   }
   $('.keep').onclick = () => {
     const list = myFriends()
@@ -330,7 +399,7 @@ export function dressUp(ctx) {
   $('.save').onclick = () =>
     saveWith({
       board: new DOMParser().parseFromString(
-        svg(backdrop() + drawDoll(outfit), '-78 -66 456 456', 3.2),
+        svg(backdrop() + drawDoll(outfit), '-81 -66 462 462', 2.6),
         'image/svg+xml',
       ).documentElement,
       kind: 'friend',
@@ -380,8 +449,19 @@ export function dressUp(ctx) {
     }
   }
   show()
-  drawItems()
+  fill()
 }
+const icons = {
+  undo: 'M34 22L14 42L34 62M16 42H60Q86 42 86 66Q86 86 62 86H44',
+  dice: 'M50 8L88 28V72L50 92L12 72V28ZM12 28L50 48L88 28M50 48V92',
+  flag: 'M24 92V12M24 16H80L66 36L80 56H24',
+  hanger: 'M40 26Q40 12 52 14Q64 18 58 30L50 38V46L10 74Q8 82 16 82H84Q92 82 90 74L50 46',
+  heart: 'M50 86C-20 40 24 -2 50 28C76 -2 120 40 50 86Z',
+  photo: 'M10 24H90V82H10ZM18 74L40 48L56 66L66 56L84 74M66 40h.1',
+}
+const icon = (name) =>
+  `<svg viewBox="0 0 100 100" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+let hinted = false
 const navBar = (i) =>
   `<div class="tabs areas">${[
     ['', '옷장'],
@@ -458,8 +538,9 @@ function stage(ctx) {
   let state = readStage(),
     chosen = -1,
     tab = 0
-  root.innerHTML = `${navBar(2)}<div class="fitting"><div class="mirror"><div class="board theater"></div><div class="selected"><button data-do="big">크게</button><button data-do="small">작게</button><button data-do="flip">뒤집기</button><button data-do="front">앞으로</button><button data-do="out">빼기</button></div></div>
-    <div class="wardrobe"><div class="tabs stageTabs"><button>배경</button><button>친구</button><button>소품</button></div><div class="items"></div><div class="row finish"><button class="toPaint">색칠하러 가기</button><button class="primary save">작품 저장</button></div></div></div>`
+  root.closest('.play').classList.add('room')
+  root.innerHTML = `${navBar(2)}<div class="fitting onStage"><div class="mirror"><div class="board theater"></div><div class="selected" hidden><button data-do="big">크게</button><button data-do="small">작게</button><button data-do="flip">뒤집기</button><button data-do="front">앞으로</button><button data-do="out">빼기</button></div></div>
+    <div class="wardrobe"><div class="stageBar"><div class="tabs stageTabs"><button>배경</button><button>친구</button><button>소품</button></div><button class="toPaint">색칠</button><button class="primary save">저장</button></div><div class="items"></div></div></div>`
   const $ = (s) => root.querySelector(s),
     board = $('.theater')
   const scene = () => places[state.place].draw(state.items.map(stageItem).join(''))
@@ -469,16 +550,15 @@ function stage(ctx) {
         state.items.map((t, i) => `<g data-item="${i}">${stageItem(t)}</g>`).join(''),
       ),
       '0 0 400 400',
-      2.8,
+      2.4,
     )
-    const bar = root.querySelectorAll('.selected button')
-    bar.forEach((b) => (b.disabled = chosen < 0))
+    $('.selected').hidden = chosen < 0
     if (chosen >= 0) {
       const g = board.querySelector(`[data-item="${chosen}"]`),
         b = g.getBBox()
       board.firstChild.insertAdjacentHTML(
         'beforeend',
-        `<rect x="${b.x - 4}" y="${b.y - 4}" width="${b.width + 8}" height="${b.height + 8}" rx="10" fill="none" stroke="#fff" stroke-width="5" pointer-events="none"/><rect x="${b.x - 4}" y="${b.y - 4}" width="${b.width + 8}" height="${b.height + 8}" rx="10" fill="none" stroke="#ff7897" stroke-width="2.4" stroke-dasharray="8 6" pointer-events="none"/>`,
+        `<g class="frame" pointer-events="none"><rect x="${b.x - 4}" y="${b.y - 4}" width="${b.width + 8}" height="${b.height + 8}" rx="10" fill="none" stroke="#fff" stroke-width="5"/><rect x="${b.x - 4}" y="${b.y - 4}" width="${b.width + 8}" height="${b.height + 8}" rx="10" fill="none" stroke="#ff7897" stroke-width="2.4" stroke-dasharray="8 6"/></g>`,
       )
     }
     store(STAGE, state)
@@ -493,7 +573,7 @@ function stage(ctx) {
   function list() {
     press([...root.querySelectorAll('.stageTabs button')], tab)
     const el = $('.items')
-    el.className = 'items ' + ['scenes', 'dolls', ''][tab]
+    el.className = 'items ' + ['scenes', 'dolls', 'things'][tab]
     if (tab === 0) {
       el.innerHTML = places
         .map(
@@ -574,7 +654,7 @@ function stage(ctx) {
     if (g) {
       const [x, y] = point(e),
         t = state.items[chosen]
-      drag = { dx: x - t.x, dy: y - t.y }
+      drag = { dx: x - t.x, dy: y - t.y, x: t.x, y: t.y }
       board.setPointerCapture(e.pointerId)
     }
     show()
@@ -585,9 +665,15 @@ function stage(ctx) {
       t = state.items[chosen]
     t.x = Math.round(Math.max(0, Math.min(400, x - drag.dx)))
     t.y = Math.round(Math.max(0, Math.min(400, y - drag.dy)))
-    show()
+    // 끄는 동안에는 자리만 옮기고, 손을 떼면 다시 그립니다.
+    const shift = `translate(${t.x - drag.x} ${t.y - drag.y})`
+    board.querySelector(`[data-item="${chosen}"]`).setAttribute('transform', shift)
+    board.querySelector('.frame')?.setAttribute('transform', shift)
   }
-  board.onpointerup = board.onpointercancel = () => (drag = null)
+  board.onpointerup = board.onpointercancel = () => {
+    if (drag) show()
+    drag = null
+  }
   $('.toPaint').onclick = () => {
     if (!state.items.length) return tell('먼저 친구나 소품을 올려 주세요')
     handoff.scene = `<g transform="scale(.75)">${scene()}</g>`
@@ -595,7 +681,7 @@ function stage(ctx) {
   }
   $('.save').onclick = () =>
     saveWith({
-      board: new DOMParser().parseFromString(svg(scene(), '0 0 400 400', 2.8), 'image/svg+xml')
+      board: new DOMParser().parseFromString(svg(scene(), '0 0 400 400', 2.4), 'image/svg+xml')
         .documentElement,
       kind: 'scene',
       button: $('.save'),

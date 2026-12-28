@@ -1,6 +1,6 @@
 import { svg, at, box, path, ink } from './art.js'
 import { art, props } from './props.js'
-import { sheets, groups } from './sheets.js'
+import { sheets, groups, groupOrder } from './sheets.js'
 import { picture, press, load, store } from './kit.js'
 import { saveWith, readDraft, writeDraft, listDrafts, handoff } from './store.js'
 
@@ -138,19 +138,39 @@ export function outline(picture) {
     if (el.classList.contains('sh')) return
     const group = el.closest('[fill="none"]')
     const fill = el.getAttribute('fill') ?? (group ? 'none' : '#fff')
-    const stroke = el.getAttribute('stroke') ?? el.closest('g[stroke]')?.getAttribute('stroke')
+    const stroke =
+      el.getAttribute('stroke') ?? el.closest('g[stroke]')?.getAttribute('stroke') ?? ink
     if (fill !== 'none' && fill !== ink) return el.setAttribute('fill', '#ffffff')
-    if (fill !== 'none' || !stroke || stroke === ink) return
+    if (fill !== 'none') return
     const width = +(
       el.getAttribute('stroke-width') ??
       el.closest('g[stroke-width]')?.getAttribute('stroke-width') ??
       3
     )
-    if (width < 4.5) {
+    if (stroke === ink) {
+      // 까만 덩어리로 남던 굵은 막대도 테두리만 남겨 색칠할 수 있게 합니다.
+      const over = el.nextElementSibling
+      const lined = over?.getAttribute('d') === el.getAttribute('d')
+      if (width < 6.5 || lined || el.dataset.edge) return
+      const band = el.cloneNode()
+      band.setAttribute('stroke', '#ffffff')
+      band.setAttribute('stroke-width', width - 5)
+      band.dataset.band = 1
+      el.after(band)
+    } else if (width < 4.5) {
       el.setAttribute('stroke', ink)
       el.setAttribute('stroke-width', Math.min(width, 2.4))
     } else if (/^#fff/.test(stroke)) el.remove()
     else {
+      // 테두리 없이 굵은 색 선만 있던 줄기나 막대에는 테두리를 만들어 줍니다.
+      const under = el.previousElementSibling
+      if (under?.getAttribute('d') !== el.getAttribute('d')) {
+        const edge = el.cloneNode()
+        edge.setAttribute('stroke', ink)
+        edge.setAttribute('stroke-width', width + 5)
+        edge.dataset.edge = 1
+        el.before(edge)
+      }
       el.setAttribute('stroke', '#ffffff')
       el.dataset.band = 1
     }
@@ -167,18 +187,19 @@ export function coloring(ctx) {
   const { root, signal } = ctx
   const wanted = location.hash.split('/')[1]
   if (wanted === 'scene' && handoff.scene)
-    return easel(ctx, 'scene', '친구 무대', handoff.scene, () => chooser(0))
-  let first = load('mongle-paint-group', 0)
-  chooser(first in groups ? first : 0)
+    return easel(ctx, 'scene', '친구 무대', handoff.scene, () => chooser(4))
+  let first = load('mongle-paint-tab', 4)
+  chooser(first in groups ? first : 4)
 
   async function chooser(group) {
-    store('mongle-paint-group', group)
+    store('mongle-paint-tab', group)
     root.className = 'paint'
-    root.innerHTML = `<div class="tabs">${groups.map((g) => `<button>${g}</button>`).join('')}</div><div class="sheets"></div>
+    root.innerHTML = `<div class="tabs scroll">${groupOrder.map((g) => `<button>${groups[g]}</button>`).join('')}</div><div class="sheets"></div>
       <div class="row"><button class="blank">빈 종이에 그리기</button>${handoff.scene ? '<button class="mine">내 친구 무대 칠하기</button>' : ''}</div>`
     const tabs = root.querySelectorAll('.tabs button')
-    press(tabs, group)
-    tabs.forEach((b, i) => (b.onclick = () => chooser(i)))
+    press(tabs, groupOrder.indexOf(group))
+    tabs.forEach((b, i) => (b.onclick = () => chooser(groupOrder[i])))
+    tabs[groupOrder.indexOf(group)].scrollIntoView({ block: 'nearest', inline: 'center' })
     const grid = root.querySelector('.sheets')
     sheets.forEach((sheet, i) => {
       if (sheet.group !== group) return
