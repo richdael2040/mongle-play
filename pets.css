@@ -196,6 +196,8 @@
 }
 .petFx {
   z-index: 200;
+  /* Keep particles from extending the page when the device rotates. */
+  overflow: hidden;
 }
 .petCare > *,
 .petFx > * {
