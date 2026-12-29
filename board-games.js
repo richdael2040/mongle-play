@@ -277,7 +277,7 @@ export function maze(ctx) {
       draw()
       return true
     }
-    // 손가락으로 끌거나 화면을 톡 눌러도 벽을 끼고 부드럽게 따라옵니다 (iOS Safari 터치 완벽 대응).
+    // 벽은 절대 통과/우회 점프하지 않고, 열린 통로만 따라 손가락에 부드럽게 반응합니다 (iOS Safari 터치 완벽 대응).
     function follow(clientX, clientY, isTap = false) {
       if (finished) return
       const r = board.firstChild.getBoundingClientRect()
@@ -287,41 +287,51 @@ export function maze(ctx) {
       const cx = Math.max(0, Math.min(n - 1, Math.floor(gx)))
       const cy = Math.max(0, Math.min(n - 1, Math.floor(gy)))
       const target = cx + cy * n
-      if (inside.has(target) && target !== trail.at(-1)) {
-        const steps = m.route(trail.at(-1), target)
-        // 열린 길(최대 18칸)이면 바로 미끄러지듯 이동!
-        if (steps.length > 1 && steps.length <= (isTap ? 14 : 18)) {
+      const here0 = trail.at(-1)
+      const hx0 = here0 % n,
+        hy0 = Math.floor(here0 / n)
+
+      if (inside.has(target) && target !== here0) {
+        const steps = m.route(here0, target)
+        const pathLen = steps.length - 1
+        const manhattan = Math.abs(cx - hx0) + Math.abs(cy - hy0)
+        // 벽을 우회하지 않는 순수 열린 직선/ㄱ자 길(실제 경로 길이 === 맨해튼 거리, 최대 6칸)만 바로 이동!
+        // 벽 너머의 칸은 반드시 pathLen > manhattan 이므로 절대 벽을 뚫거나 넘어가지 않습니다.
+        if (pathLen >= 1 && pathLen <= 6 && pathLen === manhattan) {
           steps.slice(1).every(move)
           return
         }
       }
-      // 손가락이 벽 너머로 살짝 벗어나거나 멀리 탭해도, 열린 길 중 손가락 쪽으로 가장 가까워지는 방향으로 자연스럽게 전진!
-      const seenStep = new Set([trail.at(-1)])
+
+      // 드래그 중 손가락이 통로 벽에 살짝 스쳤을 때: 캐릭터 바로 옆(1.75칸 이내)의 열린 길 1칸만 손가락 방향으로 부드럽게 이동!
       let moved = false
-      for (let step = 0; step < (isTap ? 5 : 8) && !finished; step++) {
+      if (!isTap) {
         const here = trail.at(-1)
         const hx = (here % n) + 0.5,
           hy = Math.floor(here / n) + 0.5
-        const d0 = Math.hypot(gx - hx, gy - hy)
-        if (d0 < 0.35) break
-        let best = -1,
-          bestD = d0 - 0.08
-        for (const nb of edges[here]) {
-          if (seenStep.has(nb)) continue
-          const nx = (nb % n) + 0.5,
-            ny = Math.floor(nb / n) + 0.5
-          const d1 = Math.hypot(gx - nx, gy - ny)
-          if (d1 < bestD) {
-            bestD = d1
-            best = nb
+        const vx = gx - hx,
+          vy = gy - hy
+        const d0 = Math.hypot(vx, vy)
+        if (d0 >= 0.42 && d0 <= 1.75) {
+          let best = -1,
+            bestD = d0 - 0.12
+          for (const nb of edges[here]) {
+            const nx = (nb % n) + 0.5,
+              ny = Math.floor(nb / n) + 0.5
+            const dx = nx - hx,
+              dy = ny - hy
+            // 손가락 방향과 같은 쪽으로 열린 문만 통과 (벽 쪽으로 밀 때 옆길로 새지 않음)
+            const dot = (vx * dx + vy * dy) / d0
+            const d1 = Math.hypot(gx - nx, gy - ny)
+            if (dot >= 0.45 && d1 < bestD) {
+              bestD = d1
+              best = nb
+            }
           }
+          if (best >= 0 && move(best)) moved = true
         }
-        if (best < 0) break
-        seenStep.add(best)
-        if (!move(best)) break
-        moved = true
       }
-      // 벽 너머를 톡 눌러 움직이지 못했을 때는 캐릭터 링이 살짝 반짝여 현재 위치를 알려 줍니다
+      // 벽 너머를 톡 눌러 막혔을 때는 캐릭터 링이 반짝여 현재 위치를 알려 줍니다
       if (isTap && !moved) {
         const halo = board.querySelector('.walkerHalo')
         if (halo) {
@@ -639,13 +649,13 @@ export async function memory({ root, modal, ding, signal, tell }) {
       ['headband', 0],
       ['headband', 6],
       ['headband', 3],
+      ['headband', 4],
       ['ribbon', 0],
       ['ribbon', 1],
       ['ribbon', 3],
-      ['prop', 1],
-      ['prop', 2],
-      ['prop', 3],
-      ['prop', 5],
+      ['ribbon', 5],
+      ['shoes', 0],
+      ['shoes', 1],
       ['acc', 2],
       ['acc', 5],
     ])
@@ -710,7 +720,7 @@ export async function memory({ root, modal, ding, signal, tell }) {
         : [
             chibiReady ? imgTag(thumbDataURL('ribbon', 0)) : svg(art('bow')),
             chibiReady ? imgTag(thumbDataURL('acc', 2)) : svg(art('heart')),
-            chibiReady ? imgTag(thumbDataURL('prop', 1)) : svg(art('star')),
+            chibiReady ? imgTag(thumbDataURL('headband', 4)) : svg(art('star')),
           ],
       animalDeck().slice(0, 3),
     ]

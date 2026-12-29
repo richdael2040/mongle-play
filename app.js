@@ -180,8 +180,9 @@ document.addEventListener(
   },
   true,
 )
-// 새 버전이 내려받아지면, 놀이를 끊지 않도록 첫 화면에 있을 때만 새로 엽니다.
+// 새 버전이 내려받아지면, 직후 링크 접속(12초 이내)이나 첫 화면에서 즉시 최신 버전으로 전환합니다.
 let renewed = false
+const bootedAt = performance.now()
 const atHome = () => !document.body.classList.contains('playing')
 window.addEventListener('hashchange', () => {
   render()
@@ -193,14 +194,16 @@ if ('serviceWorker' in navigator) {
   const updating = Boolean(worker.controller)
   worker.addEventListener('controllerchange', () => {
     renewed = updating
-    if (renewed && atHome()) location.reload()
+    if (renewed && (atHome() || performance.now() - bootedAt < 12000)) location.reload()
   })
   if (location.protocol === 'https:') {
-    const check = (r) =>
+    const check = (r) => {
+      r.update().catch(() => {})
       document.addEventListener(
         'visibilitychange',
         () => document.hidden || r.update().catch(() => {}),
       )
-    worker.register('./sw.js').then(check, () => {})
+    }
+    worker.register('./sw.js', { updateViaCache: 'none' }).then(check, () => {})
   }
 }

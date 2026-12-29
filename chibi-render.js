@@ -1,6 +1,7 @@
 // 일러스트 인형 옷입히기 렌더러 (640 × 640 기준 캔버스 합성 · 픽셀 히트테스트 · 선화 변환)
 import { CHIBI_CATS, CHIBI_WARDROBE } from './chibi-data.js'
 
+const ATLAS_VER = '13'
 const ATLAS_KEYS = [
   'base',
   'hair_back',
@@ -18,7 +19,6 @@ const ATLAS_KEYS = [
   'headband',
   'ribbon',
   'acc',
-  'prop',
 ]
 const images = new Map()
 const thumbs = new Map()
@@ -34,7 +34,7 @@ function loadOne(key) {
       resolve(img)
     }
     img.onerror = () => reject(new Error('이미지 불러오기 실패: ' + key))
-    img.src = `./assets/dress/${key}.webp`
+    img.src = `./assets/dress/${key}.webp?v=${ATLAS_VER}`
   })
 }
 
@@ -80,20 +80,27 @@ export function cleanChibi(o) {
 const pick = (n) => Math.floor(Math.random() * n)
 
 export function randomChibi() {
-  const wear = { hair: pick(9), socks: pick(9), shoes: pick(9) }
+  const wear = {
+    hair: pick(CHIBI_WARDROBE.hair.items.length),
+    socks: pick(CHIBI_WARDROBE.socks.items.length),
+    shoes: pick(CHIBI_WARDROBE.shoes.items.length),
+  }
   const style = pick(3)
   if (style === 0) {
-    wear.top = pick(9)
-    wear.bottom = pick(9)
+    wear.top = pick(CHIBI_WARDROBE.top.items.length)
+    wear.bottom = pick(CHIBI_WARDROBE.bottom.items.length)
   } else if (style === 1) {
-    wear.dress = pick(9)
+    wear.dress = pick(CHIBI_WARDROBE.dress.items.length)
   } else {
-    wear.idol = pick(9)
+    wear.idol = pick(CHIBI_WARDROBE.idol.items.length)
   }
-  if (Math.random() < 0.8) wear.headband = pick(9)
-  if (Math.random() < 0.55) wear.ribbon = pick(9)
-  if (Math.random() < 0.65) wear.acc = pick(9)
-  if (Math.random() < 0.7) wear.prop = pick(9)
+  if (Math.random() < 0.8) wear.headband = pick(CHIBI_WARDROBE.headband.items.length)
+  if (Math.random() < 0.55) wear.ribbon = pick(CHIBI_WARDROBE.ribbon.items.length)
+  if (Math.random() < 0.65) {
+    const accIdx = pick(CHIBI_WARDROBE.acc.items.length)
+    wear.acc = accIdx
+    if (CHIBI_WARDROBE.acc.items[accIdx]?.conflicts === 'headband') delete wear.headband
+  }
   return { mode: 'chibi', wear, adj: {} }
 }
 
@@ -135,7 +142,7 @@ function layerOrder(wear) {
   if (accLayer === 'body') list.push(['acc', 'acc', accIdx])
   if (wear.hair != null) list.push(['hair', 'hair_front', wear.hair])
   if (accLayer === 'face') list.push(['acc', 'acc', accIdx])
-  for (const cat of ['headband', 'ribbon', 'prop']) {
+  for (const cat of ['headband', 'ribbon']) {
     if (wear[cat] != null) list.push([cat, cat, wear[cat]])
   }
   return list

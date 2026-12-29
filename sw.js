@@ -1,4 +1,4 @@
-const version = 'mongle-play-v12'
+const version = 'mongle-play-v13'
 const files = [
   './',
   './index.html',
@@ -55,7 +55,6 @@ const files = [
   './assets/dress/headband.webp',
   './assets/dress/ribbon.webp',
   './assets/dress/acc.webp',
-  './assets/dress/prop.webp',
   './fonts/jua-korean-400-normal.woff2',
   './fonts/jua-latin-400-normal.woff2',
 ]
@@ -81,12 +80,19 @@ self.addEventListener('activate', (e) =>
     })(),
   ),
 )
+// 온라인에서는 항상 최신 버전을 먼저 받고(캐시 갱신), 오프라인에서는 즉시 캐시로 엽니다.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return
   e.respondWith(
     (async () => {
       const cache = await caches.open(version)
-      return (await cache.match(e.request, { ignoreSearch: true })) || fetch(e.request)
+      try {
+        const res = await fetch(e.request)
+        if (res && res.ok) cache.put(e.request, res.clone()).catch(() => {})
+        return res
+      } catch {
+        return (await cache.match(e.request, { ignoreSearch: true })) || Response.error()
+      }
     })(),
   )
 })

@@ -172,6 +172,16 @@ async function wardrobe(ctx) {
               delete outfit.wear.idol
               delete outfit.adj.dress
               delete outfit.adj.idol
+            } else if (tab === 'acc' && CHIBI_WARDROBE.acc.items[i]?.conflicts === 'headband') {
+              delete outfit.wear.headband
+              delete outfit.adj.headband
+            } else if (
+              tab === 'headband' &&
+              outfit.wear.acc != null &&
+              CHIBI_WARDROBE.acc.items[outfit.wear.acc]?.conflicts === 'headband'
+            ) {
+              delete outfit.wear.acc
+              delete outfit.adj.acc
             }
             activeSlot = tab
           }
