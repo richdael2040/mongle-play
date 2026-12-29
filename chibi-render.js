@@ -10,6 +10,8 @@ const ATLAS_KEYS = [
   'dress',
   'idol',
   'socks',
+  'socks_back',
+  'socks_front',
   'shoes',
   'shoes_back',
   'shoes_front',
@@ -119,8 +121,9 @@ function layerOrder(wear) {
   if (accLayer === 'back') list.push(['acc', 'acc', accIdx])
   if (wear.hair != null) list.push(['hair', 'hair_back', wear.hair])
   if (wear.shoes != null) list.push(['shoes', 'shoes_back', wear.shoes])
+  if (wear.socks != null) list.push(['socks', 'socks_back', wear.socks])
   list.push(['base', 'base', 0])
-  if (wear.socks != null) list.push(['socks', 'socks', wear.socks])
+  if (wear.socks != null) list.push(['socks', 'socks_front', wear.socks])
   if (wear.shoes != null) list.push(['shoes', 'shoes_front', wear.shoes])
   const tucked = wear.top != null && CHIBI_WARDROBE.top.items[wear.top]?.tucked
   const bodyCats = tucked
@@ -163,7 +166,7 @@ export function drawChibi(ctx, outfit, { bg = true, highlight = null } = {}) {
     const p = itemPlacement(slot, idx, outfit.adj?.[slot])
     if (!p) continue
     ctx.drawImage(img, p.sx, p.sy, p.sw, p.sh, p.x0, p.y0, p.w, p.h)
-    if (slot === highlight && atlasKey !== 'hair_back' && atlasKey !== 'shoes_back') hlRect = p
+    if (slot === highlight && atlasKey !== 'hair_back' && atlasKey !== 'shoes_back' && atlasKey !== 'socks_back') hlRect = p
   }
   if (hlRect) {
     ctx.strokeStyle = '#7c5ce6'

@@ -1,4 +1,4 @@
-const version = 'mongle-play-v11'
+const version = 'mongle-play-v12'
 const files = [
   './',
   './index.html',
@@ -47,6 +47,8 @@ const files = [
   './assets/dress/dress.webp',
   './assets/dress/idol.webp',
   './assets/dress/socks.webp',
+  './assets/dress/socks_back.webp',
+  './assets/dress/socks_front.webp',
   './assets/dress/shoes.webp',
   './assets/dress/shoes_back.webp',
   './assets/dress/shoes_front.webp',

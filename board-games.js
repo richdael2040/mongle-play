@@ -228,7 +228,7 @@ export function maze(ctx) {
     const board = root.querySelector('.board'),
       size = n * 100 + 40
     board.innerHTML = svg(
-      `<path d="${floor}" fill="#ffffff" stroke="none"/><path class="hintLine" fill="none" stroke="#ffb300" stroke-width="20" stroke-dasharray="6 34"/><path class="trail" fill="none" stroke="#ff7aa8" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><path d="${walls}" fill="none" stroke="#2c221e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><g class="gemsOn"></g>${at(center(goal)[0] - 38, center(goal)[1] - 38, 0.76, art(food))}<g class="walker">${`<g transform="translate(-44 -46) scale(.44) translate(-50 -16)">${animalHead(who)}</g>`}</g>`,
+      `<path d="${floor}" fill="#ffffff" stroke="none"/><path class="hintLine" fill="none" stroke="#ffb300" stroke-width="20" stroke-dasharray="6 34"/><path class="trail" fill="none" stroke="#ff7aa8" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><path d="${walls}" fill="none" stroke="#2c221e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><g class="gemsOn"></g>${at(center(goal)[0] - 38, center(goal)[1] - 38, 0.76, art(food))}<g class="walker"><circle class="walkerHalo" cx="0" cy="0" r="42" fill="#ff7aa838" stroke="#ff7aa8" stroke-width="4" stroke-dasharray="10 8"/><g transform="translate(-44 -46) scale(.44) translate(-50 -16)">${animalHead(who)}</g></g>`,
       `-20 -20 ${size} ${size}`,
       7,
     )
@@ -277,30 +277,111 @@ export function maze(ctx) {
       draw()
       return true
     }
-    // 손가락이 빨리 지나가도 곧은 길이면 따라갑니다.
-    function toward(target) {
-      if (!inside.has(target)) return
-      const steps = m.route(trail.at(-1), target)
-      if (steps.length > 1 && steps.length <= 5) steps.slice(1).every(move)
-    }
-    const pointer = (e) => {
-      const r = board.firstChild.getBoundingClientRect(),
-        cell = (v, w) => Math.floor(((v / w) * size - 20) / 100)
-      const x = cell(e.clientX - r.left, r.width),
-        y = cell(e.clientY - r.top, r.height)
-      if (x >= 0 && y >= 0 && x < n && y < n && x + y * n !== trail.at(-1)) toward(x + y * n)
+    // 손가락으로 끌거나 화면을 톡 눌러도 벽을 끼고 부드럽게 따라옵니다 (iOS Safari 터치 완벽 대응).
+    function follow(clientX, clientY, isTap = false) {
+      if (finished) return
+      const r = board.firstChild.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      const gx = (((clientX - r.left) / r.width) * size - 20) / 100
+      const gy = (((clientY - r.top) / r.height) * size - 20) / 100
+      const cx = Math.max(0, Math.min(n - 1, Math.floor(gx)))
+      const cy = Math.max(0, Math.min(n - 1, Math.floor(gy)))
+      const target = cx + cy * n
+      if (inside.has(target) && target !== trail.at(-1)) {
+        const steps = m.route(trail.at(-1), target)
+        // 열린 길(최대 18칸)이면 바로 미끄러지듯 이동!
+        if (steps.length > 1 && steps.length <= (isTap ? 14 : 18)) {
+          steps.slice(1).every(move)
+          return
+        }
+      }
+      // 손가락이 벽 너머로 살짝 벗어나거나 멀리 탭해도, 열린 길 중 손가락 쪽으로 가장 가까워지는 방향으로 자연스럽게 전진!
+      const seenStep = new Set([trail.at(-1)])
+      let moved = false
+      for (let step = 0; step < (isTap ? 5 : 8) && !finished; step++) {
+        const here = trail.at(-1)
+        const hx = (here % n) + 0.5,
+          hy = Math.floor(here / n) + 0.5
+        const d0 = Math.hypot(gx - hx, gy - hy)
+        if (d0 < 0.35) break
+        let best = -1,
+          bestD = d0 - 0.08
+        for (const nb of edges[here]) {
+          if (seenStep.has(nb)) continue
+          const nx = (nb % n) + 0.5,
+            ny = Math.floor(nb / n) + 0.5
+          const d1 = Math.hypot(gx - nx, gy - ny)
+          if (d1 < bestD) {
+            bestD = d1
+            best = nb
+          }
+        }
+        if (best < 0) break
+        seenStep.add(best)
+        if (!move(best)) break
+        moved = true
+      }
+      // 벽 너머를 톡 눌러 움직이지 못했을 때는 캐릭터 링이 살짝 반짝여 현재 위치를 알려 줍니다
+      if (isTap && !moved) {
+        const halo = board.querySelector('.walkerHalo')
+        if (halo) {
+          halo.classList.remove('ping')
+          void halo.offsetWidth
+          halo.classList.add('ping')
+        }
+      }
     }
     let drawing = false
+    let activeTouchId = null
+    let lastTouchAt = 0
     board.onpointerdown = (e) => {
+      // iOS Safari가 touchstart를 이미 처리한 직후의 중복 pointerdown만 건너뜀 (터치 이벤트 없는 포인터 기기도 모두 작동!)
+      if (e.pointerType === 'touch' && Date.now() - lastTouchAt < 800) return
       if (!e.isPrimary) return
       drawing = true
       try {
         board.setPointerCapture(e.pointerId)
       } catch {}
-      pointer(e)
+      follow(e.clientX, e.clientY, true)
     }
-    board.onpointermove = (e) => drawing && e.isPrimary && pointer(e)
+    board.onpointermove = (e) => {
+      if (e.pointerType === 'touch' && Date.now() - lastTouchAt < 800) return
+      if (drawing && e.isPrimary) follow(e.clientX, e.clientY, false)
+    }
     board.onpointerup = board.onpointercancel = () => (drawing = false)
+    board.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!e.changedTouches.length) return
+        e.preventDefault()
+        lastTouchAt = Date.now()
+        const t = e.changedTouches[0]
+        activeTouchId = t.identifier
+        drawing = true
+        follow(t.clientX, t.clientY, true)
+      },
+      { passive: false },
+    )
+    board.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!drawing) return
+        e.preventDefault()
+        lastTouchAt = Date.now()
+        const t = [...e.touches].find((x) => x.identifier === activeTouchId) || e.touches[0]
+        if (t) follow(t.clientX, t.clientY, false)
+      },
+      { passive: false },
+    )
+    const endTouch = (e) => {
+      lastTouchAt = Date.now()
+      if ([...e.changedTouches].some((x) => x.identifier === activeTouchId)) {
+        drawing = false
+        activeTouchId = null
+      }
+    }
+    board.addEventListener('touchend', endTouch, { passive: true })
+    board.addEventListener('touchcancel', endTouch, { passive: true })
     root
       .querySelectorAll('.arrows button')
       .forEach((b, i) => (b.onclick = () => move(trail.at(-1) + [-1, -n, n, 1][i])))
