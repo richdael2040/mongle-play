@@ -1,7 +1,10 @@
 // 일러스트 인형 옷입히기 렌더러 (640 × 640 기준 캔버스 합성 · 픽셀 히트테스트 · 선화 변환)
 import { CHIBI_CATS, CHIBI_WARDROBE } from './chibi-data.js'
 
-const ATLAS_VER = '13'
+const ATLAS_VER = '14'
+const STAGE_SCALE = 0.89
+const STAGE_ANCHOR_X = 320
+const STAGE_ANCHOR_Y = 608
 const ATLAS_KEYS = [
   'base',
   'hair_back',
@@ -159,9 +162,12 @@ export function drawChibi(ctx, outfit, { bg = true, highlight = null } = {}) {
     ctx.fillRect(0, 0, 640, 640)
     ctx.fillStyle = '#d6ccf0'
     ctx.beginPath()
-    ctx.ellipse(320, 591, 118, 17, 0, 0, Math.PI * 2)
+    ctx.ellipse(320, 593, 108, 15, 0, 0, Math.PI * 2)
     ctx.fill()
   }
+  ctx.translate(STAGE_ANCHOR_X, STAGE_ANCHOR_Y)
+  ctx.scale(STAGE_SCALE, STAGE_SCALE)
+  ctx.translate(-STAGE_ANCHOR_X, -STAGE_ANCHOR_Y)
   let hlRect = null
   for (const [slot, atlasKey, idx] of layerOrder(outfit.wear)) {
     const img = images.get(atlasKey)
@@ -191,6 +197,9 @@ export function hitChibi(outfit, x640, y640) {
     hitCanvas = document.createElement('canvas')
     hitCanvas.width = hitCanvas.height = 1
   }
+  // 캔버스 좌표를 인형 로컬(640x640) 좌표로 역변환합니다.
+  const lx = STAGE_ANCHOR_X + (x640 - STAGE_ANCHOR_X) / STAGE_SCALE
+  const ly = STAGE_ANCHOR_Y + (y640 - STAGE_ANCHOR_Y) / STAGE_SCALE
   const hctx = hitCanvas.getContext('2d', { willReadFrequently: true })
   const layers = layerOrder(outfit.wear).reverse()
   for (const [slot, atlasKey, idx] of layers) {
@@ -199,10 +208,10 @@ export function hitChibi(outfit, x640, y640) {
     if (!img) continue
     const p = itemPlacement(slot, idx, outfit.adj?.[slot])
     if (!p) continue
-    if (x640 < p.x0 - 8 || x640 > p.x0 + p.w + 8 || y640 < p.y0 - 8 || y640 > p.y0 + p.h + 8)
+    if (lx < p.x0 - 8 || lx > p.x0 + p.w + 8 || ly < p.y0 - 8 || ly > p.y0 + p.h + 8)
       continue
-    const u = Math.max(0, Math.min(p.sw - 1, Math.floor(((x640 - p.x0) / p.w) * p.sw)))
-    const v = Math.max(0, Math.min(p.sh - 1, Math.floor(((y640 - p.y0) / p.h) * p.sh)))
+    const u = Math.max(0, Math.min(p.sw - 1, Math.floor(((lx - p.x0) / p.w) * p.sw)))
+    const v = Math.max(0, Math.min(p.sh - 1, Math.floor(((ly - p.y0) / p.h) * p.sh)))
     hctx.clearRect(0, 0, 1, 1)
     hctx.drawImage(img, p.sx + u, p.sy + v, 1, 1, 0, 0, 1, 1)
     if (hctx.getImageData(0, 0, 1, 1).data[3] > 28) return slot
