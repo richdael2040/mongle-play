@@ -1,7 +1,7 @@
 // 일러스트 인형 옷입히기 렌더러 (640 × 640 기준 캔버스 합성 · 픽셀 히트테스트 · 선화 변환)
 import { CHIBI_CATS, CHIBI_WARDROBE } from './chibi-data.js'
 
-const ATLAS_VER = '14'
+const ATLAS_VER = '15'
 const STAGE_SCALE = 0.89
 const STAGE_ANCHOR_X = 320
 const STAGE_ANCHOR_Y = 608
