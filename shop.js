@@ -9,25 +9,25 @@ const shops = [
     '과일 가게',
     '#ff8a7c',
     '#d7f5ea',
-    'apple 500 banana 800 strawberry 1200 grape 1500 tangerine 300 peach 900 watermelon 2500 cherry 700',
+    'apple 200 banana 200 strawberry 300 grape 400 tangerine 100 peach 300 watermelon 500 cherry 100',
   ],
   [
     '빵집',
     '#f0a45c',
     '#ffe4db',
-    'bread 1500 croissant 1200 donut 800 cupcake 1000 cake 2200 cookie 400 pretzel 900 pudding 600',
+    'bread 400 croissant 300 donut 200 cupcake 300 cake 500 cookie 100 pretzel 200 pudding 100',
   ],
   [
     '장난감 가게',
     '#7cb8ea',
     '#e8e1ff',
-    'ball 700 car 1800 robot 2700 teddy 2400 kite 1300 blocks 1600 drum 2000 duck 500',
+    'ball 200 car 300 robot 500 teddy 400 kite 200 blocks 300 drum 400 duck 100',
   ],
   [
     '꽃 가게',
     '#7fcf9f',
     '#fff1c4',
-    'tulip 600 sunflower 900 rose 1100 daisy 300 cactus 1400 pot 800 clover 200 wateringcan 1900',
+    'tulip 200 sunflower 300 rose 300 daisy 100 cactus 400 pot 200 clover 100 wateringcan 500',
   ],
 ].map(([name, color, tint, stock]) => {
   const w = stock.split(' ')
@@ -46,10 +46,10 @@ const visitors = [
 ]
 const trims = [
   [0, 'bow', '리본 간판'],
-  [10000, 'balloon', '풍선 장식'],
-  [30000, 'lantern', '반짝 등불'],
-  [60000, 'teddy', '점원 곰인형'],
-  [100000, 'crown', '황금 왕관'],
+  [2000, 'balloon', '풍선 장식'],
+  [5000, 'lantern', '반짝 등불'],
+  [10000, 'teddy', '점원 곰인형'],
+  [15000, 'crown', '황금 왕관'],
 ]
 const thanks = [
   '정말 고마워요!',
@@ -58,9 +58,9 @@ const thanks = [
   '여기가 최고예요!',
   '친구에게도 알려 줄게요!',
 ]
-const money = [100, 500, 1000, 5000]
+const money = [100, 500]
 const coin = (v, extra = '') =>
-  `<button class="cash c${v}" data-value="${v}" aria-label="${won(v)}" ${extra}>${v.toLocaleString('ko-KR')}</button>`
+  `<button class="cash c${v}" data-value="${v}" aria-label="${won(v)}" ${extra}>${v}원</button>`
 
 export function market({ root, modal, tell, ding }) {
   let level = 0
@@ -87,8 +87,8 @@ export function market({ root, modal, tell, ding }) {
     root.className = 'shop diffPick'
     const opts = [
       ['쉬움', '손님이 달라는 만큼 담아요', '#d7f5ea'],
-      ['보통', '담고, 모두 얼마인지 맞혀요', '#ffefc2'],
-      ['어려움', '거스름돈까지 거슬러 줘요', '#ffdceb'],
+      ['보통', '100원 단위 쉬운 덧셈으로 합계를 맞혀요', '#ffefc2'],
+      ['어려움', '500원·1,000원으로 거스름돈을 거슬러 줘요', '#ffdceb'],
     ]
     root.innerHTML = `<p class="deckAsk">얼마나 어렵게 할까요?</p><div class="diffButtons shopDiffs">${opts
       .map(
@@ -120,11 +120,24 @@ export function market({ root, modal, tell, ding }) {
         .join('')}</div></div>
         <div class="dayBar"><span>손님 ${turn + 1} / 5</span><span>오늘 번 돈 <b>${won(income)}</b></span></div>${body}`
     }
+    function makeOrder() {
+      // 보통·어려움은 아이가 계산하기 쉽도록 총합을 항상 200원~900원(1,000원 미만)으로 맞춥니다.
+      for (let tries = 0; tries < 40; tries++) {
+        const count = level === 0 ? 2 + (turn > 2 ? 1 : 0) : 2
+        const picked = shuffle(shop.goods)
+          .slice(0, count)
+          .map((g) => ({ ...g, n: 1 + Math.floor(Math.random() * (level === 0 ? 3 : 2)) }))
+        const s = picked.reduce((acc, g) => acc + g.price * g.n, 0)
+        if (level === 0 || (s >= 200 && s <= 900)) return picked
+      }
+      return [...shop.goods]
+        .sort((a, b) => a.price - b.price)
+        .slice(0, 2)
+        .map((g) => ({ ...g, n: 1 }))
+    }
     function serve() {
       const [who, name] = guests[turn]
-      const order = shuffle(shop.goods)
-        .slice(0, [2, 2, 3][level] + (turn > 2 ? 1 : 0))
-        .map((g) => ({ ...g, n: 1 + Math.floor(Math.random() * (level ? 2 : 3)) }))
+      const order = makeOrder()
       const total = order.reduce((s, g) => s + g.price * g.n, 0)
       let slips = 0
       const bag = {}
@@ -186,12 +199,11 @@ export function market({ root, modal, tell, ding }) {
           [
             total + 100,
             total - 100,
-            total + 500,
-            total - 500,
-            total + 1000,
-            total + order[0].price,
-            total - order[0].price,
-          ].filter((v) => v > 0 && v !== total),
+            total + 200,
+            total - 200,
+            total + 300,
+            total - 300,
+          ].filter((v) => v >= 100 && v <= 1000 && v !== total),
         )
         frame(
           says('모두 얼마예요?') +
@@ -213,9 +225,7 @@ export function market({ root, modal, tell, ding }) {
         )
       }
       function change() {
-        const paidWith = pick(
-            [...new Set([1000, 5000, 10000, 20000].filter((v) => v > total))].slice(0, 2),
-          ),
+        const paidWith = total <= 400 ? (Math.random() < 0.7 ? 500 : 1000) : 1000,
           back = paidWith - total
         let tray = []
         frame(
